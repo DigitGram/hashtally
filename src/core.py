@@ -33,6 +33,12 @@ __version__ = "1.5"
 APP_ID = "io.github.digitgram.HashTally"
 AUTHOR = "DigitGram"  # shown in the About dialog; also named in the file headers, README and install.sh
 COPYRIGHT = f"© 2026 {AUTHOR}"
+# What's New in the About dialog: the notes of this version (AppStream markup: <p>, <ul>/<ol> with <li>, <em>, <code>), in English.
+# A version without an entry shows no such page, so a release that forgets it shows nothing stale.
+RELEASE_NOTES = {
+    "1.5": "<p>HashTally can now have an entry of its own in the Files context menu (optional, needs python3-nautilus), "
+           "and its settings are grouped in tabs.</p>",
+}
 
 # Algorithms offered when creating hash files: hashlib name -> label (crc32 comes from zlib, not hashlib).
 ALGOS = {"sha512": "SHA-512", "sha256": "SHA-256", "sha1": "SHA-1", "md5": "MD5", "crc32": "CRC32 (SFV)"}  # strongest first: the order of every list in the UI

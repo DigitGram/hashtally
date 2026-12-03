@@ -843,6 +843,7 @@ def test_translations_match_code():
             if (isinstance(node, ast.Call) and getattr(node.func, "id", "") in ("_", "N_", "_n")
                     and node.args and isinstance(node.args[0], ast.Constant)):
                 wanted.add(node.args[0].value)
+    wanted.discard("translator-credits")  # empty until a translator puts a name in: then it shows under Credits
     fields = lambda text: sorted(re.findall(r"\{[^}]*\}", text))  # noqa: E731
     for po in sorted(i18n.PO_DIR.glob("*.po")):
         catalog = i18n.load_po(po)

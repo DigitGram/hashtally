@@ -688,7 +688,15 @@ class BaseWindow(Adw.ApplicationWindow):
     def _about(self, *args):
         dialog = Adw.AboutDialog(application_name="HashTally", application_icon=APP_ID, version=core.__version__,
                                  developer_name=core.AUTHOR, developers=[core.AUTHOR], copyright=core.COPYRIGHT,
-                                 license_type=Gtk.License.GPL_3_0, comments=core.about_text())
+                                 license_type=Gtk.License.GPL_3_0, website="https://digitgram.github.io/hashtally/",
+                                 issue_url="https://github.com/DigitGram/hashtally/issues",
+                                 support_url="https://github.com/DigitGram/hashtally/discussions",
+                                 comments=core.about_text())
+        import about_info
+        cfg = core.load_config()
+        own = cfg["extension"] and core.extension_available()
+        about_info.fill(dialog, "HashTally", core.__version__, __file__, core.RELEASE_NOTES.get(core.__version__), [
+            f"Context menu: {'own entry' if own else cfg['menu']}, python3-nautilus {'installed' if core.extension_available() else 'missing'}"])
         dialog.present(self)
         import ui_about  # imported late: nothing of it runs unless the About dialog is opened
         import ui_about_art

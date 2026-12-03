@@ -792,3 +792,8 @@ msgstr "Sommes de contrôle"
 #, python-brace-format
 msgid "Not changed: {path} is not a file of HashTally."
 msgstr "Inchangé : {path} n’est pas un fichier de HashTally."
+
+#. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
+#: src/about_info.py:86
+msgid "translator-credits"
+msgstr ""
