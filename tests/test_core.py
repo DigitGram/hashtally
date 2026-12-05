@@ -847,7 +847,7 @@ def test_translations_match_code():
     fields = lambda text: sorted(re.findall(r"\{[^}]*\}", text))  # noqa: E731
     for po in sorted(i18n.PO_DIR.glob("*.po")):
         catalog = i18n.load_po(po)
-        have = set(catalog) - {""}  # "" is the header
+        have = set(catalog) - {"", "translator-credits"}  # "" is the header; the credits are filled in by translators only
         assert not wanted - have, f"missing in {po.name}: {wanted - have}"
         assert not have - wanted, f"unused in {po.name}: {have - wanted}"
         nplurals = int(re.search(r"nplurals=(\d+)", catalog[""])[1])
