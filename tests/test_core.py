@@ -1740,6 +1740,20 @@ def test_about_debug_info_shows_the_language_settings_and_nothing_personal():
     assert "jane-doe" not in text  # no paths, so no user name either
 
 
+def test_about_install_sh_behind_a_symlink():
+    """A dotfiles setup links ~/.local/share/<app> elsewhere: it is still the install.sh copy."""
+    if about_info is None:
+        return
+    import os
+    from unittest import mock
+    with tempfile.TemporaryDirectory() as folder:
+        real, share = os.path.join(folder, "dotfiles", "app"), os.path.join(folder, "share")
+        os.makedirs(real)
+        os.makedirs(share)
+        os.symlink(real, os.path.join(share, "app"))
+        with mock.patch.dict(os.environ, {"XDG_DATA_HOME": share}), mock.patch("os.path.exists", return_value=False):
+            assert about_info.how_installed(os.path.join(real, "ui.py"), "app") == "install.sh"
+
 def test_about_fill_shows_whats_new_only_with_notes():
     if about_info is None:
         return
