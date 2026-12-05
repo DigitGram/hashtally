@@ -29,13 +29,16 @@ except ImportError:
 import i18n
 from i18n import N_, _
 
-__version__ = "1.5"
+__version__ = "1.6"
 APP_ID = "io.github.digitgram.HashTally"
 AUTHOR = "DigitGram"  # shown in the About dialog; also named in the file headers, README and install.sh
 COPYRIGHT = f"© 2026 {AUTHOR}"
 # What's New in the About dialog: the notes of this version (AppStream markup: <p>, <ul>/<ol> with <li>, <em>, <code>), in English.
 # A version without an entry shows no such page, so a release that forgets it shows nothing stale.
 RELEASE_NOTES = {
+    "1.6": "<p>The About window links to the website, bug reports and discussions, and has a Troubleshooting page "
+           "with details you can paste into a bug report.</p>"
+           "<p>Translators can now add their names, which then show under Credits.</p>",
     "1.5": "<p>HashTally can now have an entry of its own in the Files context menu (optional, needs python3-nautilus), "
            "and its settings are grouped in tabs.</p>",
 }
