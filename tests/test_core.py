@@ -1698,6 +1698,26 @@ def test_the_extension_survives_a_bad_menu_file_and_shows_a_plain_underscore():
         assert [i.props.label for i in items] == ["My__sums"]  # "__" is a plain underscore in a GTK menu
 
 
+def test_template_has_a_msgstr_for_every_msgid():
+    """msgmerge and Poedit's "Update from POT" stop on an entry without msgstr, so a translator could not start from the template."""
+    waiting = None  # the msgid that still needs its msgstr
+    for number, line in enumerate((i18n.PO_DIR / "hashtally.pot").read_text().splitlines(), 1):
+        if line.startswith("msgid "):
+            assert waiting is None, f"no msgstr for {waiting}"
+            waiting = f"line {number}: {line}"
+        elif line.startswith("msgstr"):
+            waiting = None
+    assert waiting is None, f"no msgstr for {waiting}"
+
+
+def test_this_version_has_release_notes():
+    """What's New in the About dialog shows core.RELEASE_NOTES of this version; a release without them would show none."""
+    import xml.etree.ElementTree as ET
+    notes = core.RELEASE_NOTES.get(core.__version__)
+    assert notes, f"core.RELEASE_NOTES has no entry for {core.__version__}"
+    tags = {e.tag for e in ET.fromstring("<t>" + notes + "</t>").iter()} - {"t"}
+    assert tags <= {"p", "ul", "ol", "li", "em", "code"}, "AppStream markup allows only these tags"
+
 import locale as _c_locale  # noqa: E402
 _locale = _c_locale.setlocale(_c_locale.LC_ALL)
 try:  # needs PyGObject with GTK 4 and libadwaita
