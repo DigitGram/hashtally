@@ -786,6 +786,6 @@ msgid "Not changed: {path} is not a file of HashTally."
 msgstr "未更改：{path} 不是 HashTally 的文件。"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
-#: src/about_info.py:86
+#: src/about_info.py
 msgid "translator-credits"
 msgstr ""
