@@ -478,8 +478,9 @@ def signature_row(sig, on_copy, on_refresh, bad_title=None):
     icon, color, title = signature_texts(sig)
     title = bad_title if bad_title and sig.status == "bad" else title  # a signed file that is no hash list
     name, _comment, email = core.split_user_id(core.shown(sig.signer)) if sig.status == "good" else ("", "", "")
-    row = Adw.ActionRow(title=_("Signature valid") if sig.status == "good" else title, subtitle=f"{name} ({email})" if name and email else name,
-                        use_markup=False, title_lines=1, subtitle_lines=1, activatable=True, tooltip_text=core.shown(sig.signer) or title)
+    row = Adw.ActionRow(use_markup=False, title_lines=1, subtitle_lines=1, activatable=True, tooltip_text=core.shown(sig.signer) or title)
+    row.set_title(_("Signature valid") if sig.status == "good" else title)  # the texts only after use_markup: a name with "&" would warn
+    row.set_subtitle(f"{name} ({email})" if name and email else name)
     row.add_prefix(badge(icon, color))
     row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
     row.connect("activated", lambda r: SignatureWindow(r.get_root(), sig, on_copy, on_refresh).present())
@@ -500,7 +501,9 @@ class SignatureWindow(Adw.Window):
 
         def field(label, value, mono=False, copy=None):
             """A small grey label above, the value in the normal text below."""
-            row = Adw.ActionRow(title=label, subtitle=value, use_markup=False, subtitle_selectable=True, css_classes=["property", *(["ht-mono"] if mono else [])])
+            row = Adw.ActionRow(use_markup=False, subtitle_selectable=True, css_classes=["property", *(["ht-mono"] if mono else [])])
+            row.set_title(label)  # the texts only after use_markup: a name with "&" would warn
+            row.set_subtitle(value)
             if copy:
                 row.add_suffix(_copy_button(copy[0], copy[1], on_copy))
             return row
