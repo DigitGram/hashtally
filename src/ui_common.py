@@ -696,7 +696,9 @@ class BaseWindow(Adw.ApplicationWindow):
         cfg = core.load_config()
         own = cfg["extension"] and core.extension_available()
         about_info.fill(dialog, "HashTally", core.__version__, __file__, core.RELEASE_NOTES.get(core.__version__), [
-            f"Context menu: {'own entry' if own else cfg['menu']}, python3-nautilus {'installed' if core.extension_available() else 'missing'}"])
+            f"Context menu: {'Files extension' if own else cfg['menu']}"
+            f"{' (extension on, but nautilus-python is missing)' if cfg['extension'] and not core.extension_available() else ''}, "
+            f"nautilus-python (python3-nautilus) {'installed' if core.extension_available() else 'missing'}"])
         dialog.present(self)
         import ui_about  # imported late: nothing of it runs unless the About dialog is opened
         import ui_about_art
