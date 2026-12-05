@@ -17,11 +17,12 @@ src/ui_gtk.py        GTK 4 / libadwaita entry: opens the window for the chosen m
 src/ui_common.py     shared widgets (ring, hero), formatters and the base window
 src/ui_verify.py     the verify window; ui_create.py, ui_compare.py, ui_settings.py the other three
 src/ui_about.py      artwork of the About dialog (ui_about_art.py)
+src/about_info.py    the Troubleshooting and What's New pages of the About dialog (the same file in TrustCopy and NfoGlow)
 src/i18n.py          tiny gettext replacement that reads po/*.po directly
 po/                  translations (hashtally.pot is the template)
 data/                desktop entry, MIME type, icons
 install.sh           per-user installer and uninstaller
-tests/test_core.py   checks for core.py, i18n.py and the translations
+tests/test_core.py   checks for core.py, i18n.py, about_info.py and the translations
 tests/install_test.sh  installs into a throw-away home and removes it again
 tests/scenarios.sh   sandbox with ready-made hash files to try every window by hand
 ```
