@@ -601,6 +601,19 @@ def an_existing_hash_file_is_added_to(app):
     return (offered, replace, names) == ((True, True, 0, "Update", False), ("Create", True), ["a.txt", "b.txt"]) or (offered, replace, names, title)
 
 
+def about_dialog_fills(app):
+    """The About dialog on this libadwaita: version, What's New of this version, the Troubleshooting text and the links."""
+    window = ui_settings.SettingsWindow(app)
+    window.present()
+    window._about()
+    spin()
+    dialog = window.get_visible_dialog()
+    got = dialog and (dialog.get_version(), dialog.get_release_notes_version(), dialog.get_debug_info().split(" (")[0], dialog.get_issue_url())
+    if dialog:
+        dialog.force_close()
+    window.destroy()
+    return got == (core.__version__, core.__version__, f"HashTally {core.__version__}", "https://github.com/DigitGram/hashtally/issues") or str(got)
+
 def main():
     app = Adw.Application(application_id=core.APP_ID + ".smoke", flags=Gio.ApplicationFlags.NON_UNIQUE)
     failures = []
@@ -626,7 +639,7 @@ def main():
         for check in (counts_open_their_files, detail_window_opens_again_after_closing, failed_files_are_checked_again, user_ids_split_and_keys_need_a_full_fingerprint, fingerprint_is_copied_without_spaces, import_asks_twice_and_only_then_fetches, empty_lines_stay_grey, gpg_is_awaited_aloud, paths_read_as_in_files, copy_leaves_blocks_out, own_hash_copied_by_hand_is_no_match,
                       names_that_are_no_utf8_open, thousands_never_freeze, none_found_is_the_problem, signature_comes_first,
                       bad_signature_takes_over, size_is_fixed, missing_files_show_in_the_ring, unchecked_signature_marks_the_green_ring, ring_parts_fit, compare_shows_the_verdict, autofill_says_where_it_came_from,
-                      unwritable_folder_stops_before_hashing, a_window_without_checksums_closes, files_without_checksums_share_one_window, create_window_fits_its_page, question_fits_a_fresh_window, settings_tabs_fit_in_every_language, two_files_are_compared, speed_test_opens_its_window, unlisted_files_get_a_line_that_is_no_verdict, an_existing_hash_file_is_added_to):
+                      unwritable_folder_stops_before_hashing, a_window_without_checksums_closes, files_without_checksums_share_one_window, create_window_fits_its_page, question_fits_a_fresh_window, settings_tabs_fit_in_every_language, two_files_are_compared, speed_test_opens_its_window, unlisted_files_get_a_line_that_is_no_verdict, an_existing_hash_file_is_added_to, about_dialog_fills):
             if (result := check(app)) is not True:
                 failures.append(f"{check.__name__}: {result}")
         if not overwrite_is_confirmed(app):
