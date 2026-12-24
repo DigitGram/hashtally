@@ -152,7 +152,7 @@ def _algo_of(path, digest):
 
 def _entry_of(path, line, is_sfv):
     """The Entry for one line of the hash file at `path` (blank lines and comments are dealt with by the caller).
-    Blanks around a name are kept, see _real_name."""
+    Blanks around a name are kept, see real_name."""
     full, line = line, line.strip()
     if m := _BSD.match(line):
         return Entry(m[1].lower(), m[3].lower(), m[2])
@@ -168,7 +168,7 @@ def _entry_of(path, line, is_sfv):
     return Entry(None, "", line)
 
 
-def _real_name(base, name, listed=()):
+def real_name(base, name, listed=()):
     """`name` as the list spells it if that file is there or nothing else fits. Otherwise the blanks around it may be the list's own (columns, an
     edit by hand), and bytes that are no UTF-8 may be Latin-1 from an old Windows tool whose file has a UTF-8 name here. A spelling that is `listed` itself belongs to that entry."""
     raw = os.fsencode(name)
@@ -207,7 +207,7 @@ def parse(path, raw=None):
     if not any(e.digest for e in entries):
         return []
     base, listed = os.path.dirname(path), {e.name for e in entries}
-    return [e._replace(name=_real_name(base, e.name, listed)) if e.digest else e for e in entries]
+    return [e._replace(name=real_name(base, e.name, listed)) if e.digest else e for e in entries]
 
 
 def resolve(base, name):

@@ -403,10 +403,13 @@ class VerifyWindow(BaseWindow):
     def _retry(self):
         """Check again the files that failed, and only those; what is fine is not hashed twice."""
         queue = [i for i, row in enumerate(self.rows) if row.status in self.FAILED]
+        listed = {row.name for row in self.rows}
         for i in queue:
             row = self.rows[i]
             self.counts[row.status] -= 1
             row.status, row.found = "waiting", None
+            row.name = core.real_name(self.base, row.name, listed)  # a file that arrived meanwhile may have the other spelling
+            row.entry = row.entry._replace(name=row.name)
             row.size = core.file_size(path) if (path := core.resolve(self.base, row.name)) else None  # it may be another file now
             self.store.items_changed(i, 1, 1)
         self._plan(queue)

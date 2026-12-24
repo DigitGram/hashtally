@@ -147,10 +147,10 @@ def detail_window_opens_again_after_closing(app):
 
 def failed_files_are_checked_again(app):
     """"Retry failed" checks what failed again, a file fetched anew or put in the folder, and nothing else."""
-    window = verify(app, f"{A}  a.txt\n{A}  b.txt\n{A}  gone.txt\n".encode(), {"a.txt": b"alpha", "b.txt": b"beta"})
+    window = verify(app, f"{A}  a.txt\n{A}  b.txt\n{A}  gone.txt  \n".encode(), {"a.txt": b"alpha", "b.txt": b"beta"})
     before = (window.retry_btn.get_sensitive(), window.counts["ok"], window.counts["bad"], window.counts["missing"])
     Path(window.tmp.name, "b.txt").write_bytes(b"alpha")  # fetched again
-    Path(window.tmp.name, "gone.txt").write_bytes(b"alpha")  # put in the folder
+    Path(window.tmp.name, "gone.txt").write_bytes(b"alpha")  # put in the folder; the blanks after its name are the list's own
     window.retry_btn.emit("clicked")
     wait(lambda: window.outcome)
     seen = (before, window.counts["ok"], window.counts["bad"], window.counts["missing"], window.hero.title.get_label(), window.retry_btn.get_sensitive())
