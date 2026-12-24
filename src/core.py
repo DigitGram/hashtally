@@ -448,7 +448,7 @@ def write_atomic(path, text):
         with contextlib.suppress(FileNotFoundError):  # a new file keeps the default mode; an old one its own
             shutil.copymode(path, part)
         os.replace(part, path)
-    except OSError:
+    except BaseException:  # Ctrl+C too: the name is random, so no later run would clear it away
         with contextlib.suppress(OSError):
             os.unlink(part)
         raise

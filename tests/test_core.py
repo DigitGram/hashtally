@@ -1690,6 +1690,15 @@ def test_a_listed_file_never_stands_in_for_a_missing_one():
         assert core.parse(sums)[1].algo is None
 
 
+def test_an_interrupted_write_leaves_no_temp_file():
+    with tempfile.TemporaryDirectory() as tmp, mock.patch("os.replace", side_effect=KeyboardInterrupt):
+        try:
+            core.write_atomic(os.path.join(tmp, "SHA256SUMS"), "x")
+        except KeyboardInterrupt:
+            pass
+        assert os.listdir(tmp) == []
+
+
 def test_a_backslash_in_a_name_is_not_a_folder():
     with tempfile.TemporaryDirectory() as tmp:
         for name in ("a\\b", "a/b", "z", "win/x"):
