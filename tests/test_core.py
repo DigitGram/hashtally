@@ -1594,6 +1594,26 @@ def test_an_update_keeps_names_and_edits_that_come_in_between():
         assert core.plan_update(core.collect_files([tmp]), tmp, out) is None
 
 
+def test_a_backslash_in_a_name_is_not_a_folder():
+    with tempfile.TemporaryDirectory() as tmp:
+        for name in ("a\\b", "a/b", "z", "win/x"):
+            Path(tmp, name).parent.mkdir(exist_ok=True)
+            Path(tmp, name).write_bytes(name.encode())
+        out = os.path.join(tmp, "SHA256SUMS")
+        core.write_hashfile([os.path.join(tmp, "z")], tmp, "sha256", out)
+        files = core.collect_files([tmp])
+        core.write_update(core.plan_update(files, tmp, out), tmp, out, drop_gone=False)
+        assert sorted(e.name for e in core.parse(out)) == ["a/b", "a\\b", "win/x", "z"]  # neither is left out
+        assert {core.check(tmp, e)[0] for e in core.parse(out)} == {"ok"}
+        core.write_hashfile([os.path.join(tmp, n) for n in ("a\\b", "a/b", "z")], tmp, "sha256", out)
+        assert core.expected_hash(os.path.join(tmp, "a\\b"), ["sha256"])[0] == hashlib.sha256(b"a\\b").hexdigest()
+        core.write_hashfile([os.path.join(tmp, n) for n in ("a/b", "z")], tmp, "sha256", out)
+        assert core.unlisted_files(tmp, core.parse(out), out) == [os.path.join(tmp, "a\\b")]
+        Path(out).write_text(f"{A}  win\\x\n{A}  z\n")  # a list from Windows: here it does mean the folder
+        os.utime(out, (time.time() + 10, time.time() + 10))
+        assert (plan := core.plan_update([os.path.join(tmp, "win/x")], tmp, out)).unchanged == 1 and not plan.todo
+
+
 def test_absolute_and_parent_names_are_one_file_and_no_reason_to_walk_up():
     with tempfile.TemporaryDirectory() as tmp:
         dl = Path(tmp, "dl")

@@ -483,10 +483,14 @@ Update = namedtuple("Update", "algo entries todo added changed unchanged gone st
 
 
 def _key(name, base=None):
-    """A file name as the list and the folder spell it alike: "a\\b" and "./a/b" are one file. With `base`, an
-    absolute name or one with ".." reads relative to it too, as os.path.relpath(file, base) does."""
-    name = os.path.normpath(name.replace("\\", "/"))
-    return name if base is None else os.path.relpath(os.path.join(base, name), base)
+    """A file name as the list and the folder spell it alike: "a/b" and "./a/b" are one file. With `base`, for a name from a list: an
+    absolute one or one with ".." reads relative to it too, as os.path.relpath(file, base) does, and "a\\b" is Windows' "a/b"
+    unless a file is really called that, as in resolve()."""
+    if base is None:
+        return os.path.normpath(name)
+    if "\\" in name and not os.path.isfile(os.path.join(base, name)):
+        name = name.replace("\\", "/")
+    return os.path.relpath(os.path.join(base, name), base)
 
 
 def plan_update(files, base, out):
