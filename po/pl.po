@@ -426,6 +426,14 @@ msgid "All"
 msgstr "Wszystkie"
 
 #: src/ui_verify.py
+msgid "Search files"
+msgstr "Szukaj plików"
+
+#: src/ui_verify.py
+msgid "No files found"
+msgstr "Nie znaleziono plików"
+
+#: src/ui_verify.py
 msgid "Verified"
 msgstr "Zweryfikowane"
 

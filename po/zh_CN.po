@@ -416,6 +416,14 @@ msgid "All"
 msgstr "全部"
 
 #: src/ui_verify.py
+msgid "Search files"
+msgstr "搜索文件"
+
+#: src/ui_verify.py
+msgid "No files found"
+msgstr "未找到文件"
+
+#: src/ui_verify.py
 msgid "Verified"
 msgstr "已验证"
 

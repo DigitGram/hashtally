@@ -5,12 +5,13 @@
 import itertools
 import os
 import time
+from collections import Counter
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk, Pango
+from gi.repository import Adw, Gio, GLib, GObject, Gtk, Pango
 
 import core
 from i18n import N_, _, _n
@@ -65,7 +66,8 @@ class DetailWindow(Adw.Window):
     def __init__(self, parent, kind):
         super().__init__(title=parent.get_title(), default_width=860, default_height=480)  # on its own, not transient: only a window of its own has minimize and maximize
         self.parent_window, self.kind = parent, kind
-        self.filter = Gtk.CustomFilter.new(lambda row: self.kind == ALL or row.status in KINDS[self.kind])
+        self.query = ""  # what the search looks for, in lower case; "" shows every file
+        self.filter = Gtk.CustomFilter.new(lambda row: (self.kind == ALL or row.status in KINDS[self.kind]) and self._matches(row))
         self.shown = Gtk.FilterListModel(model=parent.store, filter=self.filter)
         view = Gtk.ColumnView(model=Gtk.NoSelection(model=self.shown),
                               show_row_separators=True, css_classes=["data-table", "ht-table"])
@@ -89,9 +91,24 @@ class DetailWindow(Adw.Window):
             button.connect("toggled", lambda b, key=key: b.get_active() and self.show_kind(key))
             self.buttons[key] = button
             switch.append(button)
+        self.entry = Gtk.SearchEntry(placeholder_text=_("Search files"), width_request=320)
+        self.entry.connect("search-changed", self._searched)
+        self.search = Gtk.SearchBar(child=self.entry)
+        self.search.connect_entry(self.entry)  # Escape closes the bar and empties it
+        find = Gtk.ToggleButton(icon_name="edit-find-symbolic", tooltip_text=_("Search files"))
+        find.bind_property("active", self.search, "search-mode-enabled", GObject.BindingFlags.BIDIRECTIONAL)
+        keys = Gtk.ShortcutController()
+        keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("<Control>f"), action=Gtk.CallbackAction.new(self._find)))
+        self.add_controller(keys)
+        self.nothing = Gtk.Label(label=_("No files found"), can_target=False, visible=False, css_classes=["title-4", "dim-label"])
+        self.shown.connect("items-changed", lambda *a: self._show_nothing())
+        content = Gtk.Overlay(child=Gtk.ScrolledWindow(child=view))
+        content.add_overlay(self.nothing)
         header = Adw.HeaderBar(title_widget=switch)
-        page = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=view))
+        header.pack_start(find)
+        page = Adw.ToolbarView(content=content)
         page.add_top_bar(header)
+        page.add_top_bar(self.search)
         self.signature, self.summary = Gtk.Box(spacing=8, hexpand=True, margin_end=24), Gtk.Box(spacing=6)
         footer = Gtk.Box(margin_start=12, margin_end=12, margin_top=8, margin_bottom=8)
         footer.append(self.signature)
@@ -116,14 +133,31 @@ class DetailWindow(Adw.Window):
         self.buttons[kind].set_active(True)
         self.filter.changed(Gtk.FilterChange.DIFFERENT)
 
+    def _find(self, *args):
+        self.search.set_search_mode(True)
+        self.entry.grab_focus()
+        return True
+
+    def _show_nothing(self):
+        self.nothing.set_visible(bool(self.query) and not self.shown.get_n_items())
+
+    def _matches(self, row):
+        return not self.query or self.query in core.shown(row.name).casefold()
+
+    def _searched(self, entry):
+        self.query = entry.get_text().strip().casefold()
+        self.hits = [row for row in self.parent_window.rows if self._matches(row)]  # kept: refresh runs many times a second during a check
+        self.filter.changed(Gtk.FilterChange.DIFFERENT)
+        self._show_nothing()
+        self.refresh()
+
     def refresh(self):
-        """The tabs' counts and the footer: the signature on the left, the sums on the right."""
+        """The tabs' counts, of the hits during a search, and the footer, always of all files: the signature on the left, the sums on the right."""
         win = self.parent_window
         counts, problems = win.counts, sum(win.counts[k] for k in PROBLEMS)
-        shown = {ALL: (_("All"), len(win.rows)), "ok": (_("Verified"), counts["ok"]),
-                 "missing": (_("Missing"), counts["missing"]), "bad": (_("Mismatch"), problems)}
-        for key, (label, n) in shown.items():
-            self.tab_labels[key].set_label(f"{label} {n}")
+        found, total = (Counter(row.status for row in self.hits), len(self.hits)) if self.query else (counts, len(win.rows))
+        for key, label in ((ALL, _("All")), ("ok", _("Verified")), ("missing", _("Missing")), ("bad", _("Mismatch"))):
+            self.tab_labels[key].set_label(f"{label} {total if key == ALL else sum(found[k] for k in KINDS[key])}")
         sig = []
         if win.sig:
             icon, color, title = signature_texts(win.sig)
@@ -373,6 +407,7 @@ class VerifyWindow(BaseWindow):
 
     def _open(self, kind):
         if self.detail:
+            self.detail.search.set_search_mode(False)  # the line that was clicked counts all files of its kind
             self.detail.show_kind(kind)
         else:
             self.detail = DetailWindow(self, kind)

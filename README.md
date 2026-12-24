@@ -175,6 +175,7 @@ start with "HashTally:"; if you prefer, the settings collect them in one *HashTa
 Optional, for **Files (Nautilus) only**: with the `python3-nautilus` package installed (`sudo apt install python3-nautilus`), turn on
 *Separate entry in the context menu* in the settings. HashTally then has an entry of its own that shows only what fits the selection
 and can be renamed; the *Scripts* entries are removed while it is on. HashTally never installs the package itself.
+In the file list of a check, <kbd>Ctrl</kbd>+<kbd>F</kbd> or the magnifier searches for a file by name or folder.
 <kbd>Ctrl</kbd>+<kbd>W</kbd> or <kbd>Esc</kbd> closes any HashTally window.
 
 ### Command line

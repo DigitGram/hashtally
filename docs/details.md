@@ -17,6 +17,9 @@ When every file matches but the signature could not be checked (public key missi
 carries a small warning triangle. A plain green check means there is nothing left to read. Only when none of the files is
 there is that the verdict.
 
+In the list of files, Ctrl+F or the magnifier searches the names, folders included. The tabs then count the hits; the footer still
+sums up the whole check.
+
 The window is as tall as its content needs (a clean result stays small) and keeps the size you give it.
 
 **Not listed.** Off by default; switch on *Look for files not in the list* in the settings. When a list names several files, a further row counts the files that lie in the folders it covers (next to

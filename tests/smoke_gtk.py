@@ -98,6 +98,7 @@ def verify(app, sums, files=(), sig=None, until=lambda w: w.outcome, seconds=5):
     `sig` is gpg's answer, or a function that gives it."""
     tmp = tempfile.TemporaryDirectory()
     for name, data in dict(files).items():
+        Path(tmp.name, name).parent.mkdir(exist_ok=True)
         Path(tmp.name, name).write_bytes(data)
     Path(tmp.name, "SUMS").write_bytes(sums)
     with mock.patch.object(core, "verify_signature", sig if callable(sig) else lambda args, data=None: sig):
@@ -122,6 +123,28 @@ def counts_open_their_files(app):
     window.destroy()
     return seen == [["hero", "slot", "files", "retry"], "1 file differs", "10 B",
                     [("1", True)] * 3, 1, "Mismatch 1", 3] or seen
+
+
+def search_filters_the_files(app):
+    """The search looks in the whole name, folder included, whatever the case; the tabs count its hits, and a click in the overview starts afresh."""
+    window = verify(app, f"{A}  2025/Beach.txt\n{'0' * 64}  2025/party.txt\n{A}  beach-gone.txt\n".encode(), {"2025/Beach.txt": b"alpha", "2025/party.txt": b"alpha"})
+    window._open("all")
+    detail = window.detail
+
+    def look_for(text):
+        detail._find()
+        detail.entry.set_text(text)
+        wait(lambda: detail.query == text.strip().lower())  # the entry waits for a pause in the typing
+        return detail.shown.get_n_items(), [label.get_label().split()[-1] for label in detail.tab_labels.values()], detail.nothing.get_visible()
+
+    seen = [look_for("BEACH"), look_for("2025/ "), look_for("nowhere")]
+    detail.search.set_search_mode(False)
+    seen.append((detail.query, detail.shown.get_n_items(), detail.nothing.get_visible()))
+    look_for("beach")
+    window._open("bad")
+    seen.append((detail.query, detail.search.get_search_mode(), detail.shown.get_n_items()))
+    window.destroy()
+    return seen == [(2, ["2", "1", "1", "0"], False), (2, ["2", "1", "0", "1"], False), (0, ["0"] * 4, True), ("", 3, False), ("", False, 1)] or seen
 
 
 def detail_window_opens_again_after_closing(app):
@@ -732,7 +755,7 @@ def main():
         row = ui_common.signature_row(forged, print, print)
         if row.get_subtitle_lines() != 1 or row.get_title_lines() != 1:
             failures.append("a user ID can wrap into a line of its own, such as a fake fingerprint line")
-        for check in (counts_open_their_files, detail_window_opens_again_after_closing, failed_files_are_checked_again, user_ids_split_and_keys_need_a_full_fingerprint, fingerprint_is_copied_without_spaces, import_asks_twice_and_only_then_fetches, empty_lines_stay_grey, gpg_is_awaited_aloud, paths_read_as_in_files, copy_leaves_blocks_out, own_hash_copied_by_hand_is_no_match,
+        for check in (counts_open_their_files, search_filters_the_files, detail_window_opens_again_after_closing, failed_files_are_checked_again, user_ids_split_and_keys_need_a_full_fingerprint, fingerprint_is_copied_without_spaces, import_asks_twice_and_only_then_fetches, empty_lines_stay_grey, gpg_is_awaited_aloud, paths_read_as_in_files, copy_leaves_blocks_out, own_hash_copied_by_hand_is_no_match,
                       names_that_are_no_utf8_open, thousands_never_freeze, none_found_is_the_problem, signature_comes_first,
                       bad_signature_takes_over, size_is_fixed, missing_files_show_in_the_ring, unchecked_signature_marks_the_green_ring, ring_parts_fit, compare_shows_the_verdict, autofill_says_where_it_came_from,
                       unwritable_folder_stops_before_hashing, a_name_an_sfv_cannot_hold_keeps_the_options, start_window_offers_what_fits, start_window_asks_for_two_files_to_compare, every_mode_opens_its_window, a_window_without_checksums_closes, files_without_checksums_share_one_window, create_window_fits_its_page, question_fits_a_fresh_window, settings_tabs_fit_in_every_language, two_files_are_compared, speed_test_opens_its_window, unlisted_files_get_a_line_that_is_no_verdict, an_existing_hash_file_is_added_to, about_dialog_fills):
