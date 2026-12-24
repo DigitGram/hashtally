@@ -143,8 +143,13 @@ def search_filters_the_files(app):
     look_for("beach")
     window._open("bad")
     seen.append((detail.query, detail.search.get_search_mode(), detail.shown.get_n_items()))
+    look_for("beach")
+    detail._escape()
+    seen.append((detail.query, window.detail is detail))  # Escape leaves the search first, then the window
+    detail._escape()
+    seen.append(window.detail)
     window.destroy()
-    return seen == [(2, ["2", "1", "1", "0"], False), (2, ["2", "1", "0", "1"], False), (0, ["0"] * 4, True), ("", 3, False), ("", False, 1)] or seen
+    return seen == [(2, ["2", "1", "1", "0"], False), (2, ["2", "1", "0", "1"], False), (0, ["0"] * 4, True), ("", 3, False), ("", False, 1), ("", True), None] or seen
 
 
 def detail_window_opens_again_after_closing(app):

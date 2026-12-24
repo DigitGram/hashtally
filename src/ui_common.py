@@ -566,7 +566,7 @@ class SignatureWindow(Adw.Window):
         tools.add_top_bar(Adw.HeaderBar())
         self.set_content(tools)
         key = Gtk.ShortcutController()
-        key.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("Escape"), action=Gtk.CallbackAction.new(lambda *a: self.close() or True)))
+        key.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("<Control>w|Escape"), action=Gtk.CallbackAction.new(lambda *a: self.close() or True)))
         self.add_controller(key)
 
     def _ask_import(self):

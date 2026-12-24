@@ -99,6 +99,8 @@ class DetailWindow(Adw.Window):
         find.bind_property("active", self.search, "search-mode-enabled", GObject.BindingFlags.BIDIRECTIONAL)
         keys = Gtk.ShortcutController()
         keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("<Control>f"), action=Gtk.CallbackAction.new(self._find)))
+        keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("<Control>w"), action=Gtk.NamedAction.new("window.close")))
+        keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("Escape"), action=Gtk.CallbackAction.new(self._escape)))
         self.add_controller(keys)
         self.nothing = Gtk.Label(label=_("No files found"), can_target=False, visible=False, css_classes=["title-4", "dim-label"])
         self.shown.connect("items-changed", lambda *a: self._show_nothing())
@@ -136,6 +138,14 @@ class DetailWindow(Adw.Window):
     def _find(self, *args):
         self.search.set_search_mode(True)
         self.entry.grab_focus()
+        return True
+
+    def _escape(self, *args):
+        """First the search, wherever the focus is, then the window."""
+        if self.search.get_search_mode():
+            self.search.set_search_mode(False)
+        else:
+            self.close()
         return True
 
     def _show_nothing(self):
