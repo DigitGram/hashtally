@@ -71,6 +71,9 @@ The output follows the installer: a banner, then one line per step marked `[✓]
 hashtally --verify ubuntu.iso.sha256       # one line per file, then the GPG verdict
 ```
 
+`--verify --strict` treats a missing file as a failure (exit code 1), which is what you want for a backup; without it a list may name files you did
+not download. It always answers as text, even without a terminal, so a script or a timer can use the exit code.
+
 ## Signature check
 
 When you open a hash file and a signature lies next to it (`SHA256SUMS.gpg`, `.sig`, `.asc` or `.sign`) or the file itself is

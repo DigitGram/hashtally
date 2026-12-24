@@ -1323,6 +1323,18 @@ def test_cli_verify_some_missing_files_alone_are_no_failure():
         assert code == cli.OK and "MISSING" in out and "1 file verified" in out and "1 missing" in out, out
 
 
+def test_cli_strict_makes_a_missing_file_a_failure():
+    with tempfile.TemporaryDirectory() as tmp:
+        sums = cli_folder(tmp)
+        assert run_cli(cli.verify, [sums], False, True)[0] == cli.OK  # nothing is missing
+        os.remove(Path(tmp, "b.txt"))
+        code, out, _err = run_cli(cli.verify, [sums], False, True)
+        assert code == cli.FAILED and "FAILED" in out and "1 missing" in out and "not a problem" not in out, out
+        code, out, opened = run_main(["--strict", sums], tty=False)  # a script or a timer has no terminal: still text and an exit code, no window
+        assert code == cli.FAILED and "FAILED" in out and opened == [], (code, out, opened)
+        assert run_main(["--strict", "--gui", sums], tty=False)[2] == [("verify", [sums])]
+
+
 def test_cli_quiet_leaves_out_the_banner_and_the_files_that_are_fine():
     with tempfile.TemporaryDirectory() as tmp:
         sums = cli_folder(tmp)

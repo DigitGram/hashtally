@@ -36,6 +36,7 @@ def main():
         group.add_argument(f"--{mode}", dest="mode", action="store_const", const=mode, help=text)
     parser.add_argument("--gui", action="store_true", help="open the window even when started from a terminal")
     parser.add_argument("-q", "--quiet", action="store_true", help="in a terminal: no banner and only the files that are not fine")
+    parser.add_argument("--strict", action="store_true", help="with --verify: a missing file is a failure too, as for a backup; always answers as text, so scripts can use it")
     parser.add_argument("--algo", choices=core.ALGOS, help="with --create in a terminal: the algorithm (default: from the settings)")
     parser.add_argument("-o", "--output", help="with --create in a terminal: the hash file to write")
     parser.add_argument("--force", action="store_true", help="with --create in a terminal: replace an existing hash file")
@@ -54,9 +55,9 @@ def main():
 
     paths = [os.path.abspath(f) for f in args.files]
     mode = args.mode or ("verify" if paths else "settings")
-    if mode != "settings" and not args.gui and sys.stdout.isatty():  # Nautilus scripts and launchers have no terminal: they get the window
+    if mode != "settings" and not args.gui and (args.strict or sys.stdout.isatty()):  # Nautilus scripts and launchers have no terminal: they get the window
         import cli
-        sys.exit({"verify": lambda: cli.verify(paths, args.quiet), "compare": lambda: cli.compare(args.files, args.quiet),
+        sys.exit({"verify": lambda: cli.verify(paths, args.quiet, args.strict), "compare": lambda: cli.compare(args.files, args.quiet),
                   "compare-files": lambda: cli.compare_two(args.files, args.quiet),
                   "create": lambda: cli.create(paths, args.algo, args.output, args.force, args.quiet, args.update, args.prune)}[mode]())
     try:

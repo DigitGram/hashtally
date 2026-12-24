@@ -183,6 +183,7 @@ Started from a terminal, HashTally answers there, as text; started from the file
 
 ```sh
 hashtally SHA256SUMS                       # verify (the default when files are given)
+hashtally --verify --strict SHA256SUMS     # for backups: a missing file is a failure too; works in scripts and timers
 hashtally --create ~/Downloads/*.iso       # writes SHA256SUMS; --algo, --output, --force
 hashtally --create --update /mnt/backup    # adds only new and changed files to the existing list; --prune drops deleted ones
 hashtally --compare ubuntu.iso             # print the hashes
@@ -191,7 +192,7 @@ hashtally --compare a.iso b.iso            # are these two files identical?
 hashtally --settings                       # always the window
 ```
 
-Exit code: 0 all fine, 1 a mismatch, an error or a forged signature, 2 the command could not run. See `hashtally --help` for all options.
+Exit code: 0 all fine, 1 a mismatch, an error or a forged signature (with `--strict` also a missing file), 2 the command could not run. See `hashtally --help` for all options.
 
 ### Signature check
 

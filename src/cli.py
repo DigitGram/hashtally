@@ -120,13 +120,14 @@ class Progress:
 
 # --------------------------------------------------------------------------- verify
 
-def verify(paths, quiet=False):
+def verify(paths, quiet=False, strict=False):
+    """`strict`: a file that is missing is a failure too, as for a backup."""
     if not paths:
         return _fail(_("No file selected"))
     _banner(quiet)
     code = OK
     for hashfile in paths:
-        code = max(code, _verify_signed(hashfile, quiet) if _signed(hashfile) else _verify_one(hashfile, quiet))
+        code = max(code, _verify_signed(hashfile, quiet, strict) if _signed(hashfile) else _verify_one(hashfile, quiet, strict))
     return code
 
 
@@ -138,13 +139,13 @@ def _signed(path):
         return None  # _verify_one reports it
 
 
-def _verify_signed(sigfile, quiet):
+def _verify_signed(sigfile, quiet, strict):
     """A detached signature: its hash list if the file next to it is one, else the signature of that file alone."""
     target = _signed(sigfile)
     if not os.path.isfile(target):
         return _fail(_("The signed file is missing") + f": {target}")
     if core.parse(target):
-        return _verify_one(target, quiet)
+        return _verify_one(target, quiet, strict)
     _line(f"{os.path.basename(sigfile)}  ·  {os.path.basename(target)}", INFO)
     sig = core.verify_signature([sigfile, target])
     _signature(sig, "file")
@@ -152,7 +153,7 @@ def _verify_signed(sigfile, quiet):
     return OK if sig.status == "good" else FAILED
 
 
-def _verify_one(hashfile, quiet):
+def _verify_one(hashfile, quiet, strict):
     base, name = os.path.dirname(hashfile), os.path.basename(hashfile)
     try:
         raw = core.read_hashfile(hashfile)
@@ -206,9 +207,9 @@ def _verify_one(hashfile, quiet):
         parts.insert(0, _plural(problems, "mismatch" if counts["bad"] == problems else "problem", "mismatches" if counts["bad"] == problems else "problems"))
     if counts["missing"]:
         parts.append(f"{counts['missing']} missing")
-    failed = bool(problems or nothing_found or distrusted)
+    failed = bool(problems or nothing_found or distrusted or strict and counts["missing"])
     _line(("FAILED" if failed else "SUCCESS") + "  ·  " + "  ·  ".join(parts), CROSS if failed else (WARN if counts["missing"] else TICK))
-    if counts["missing"] and not nothing_found:
+    if counts["missing"] and not nothing_found and not strict:
         _line("Files the list names but this folder lacks are not a problem as long as others were found.", indent=6)
     if nothing_found:
         _line(_("None of the files were found"), indent=6)
