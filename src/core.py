@@ -160,7 +160,7 @@ def _entry_of(path, line, is_sfv):
         return Entry("crc32", parts[1].lower(), full.rstrip()[:-9])  # one blank and the CRC
     if _BARE.match(line) and Path(path).suffix:  # "file.iso.sha256" containing just the digest; without
         return Entry(_algo_of(path, line), line.lower(), Path(path).stem)  # suffix the stem is the file itself
-    if m := _GNU.match(full.lstrip()):
+    if (m := _GNU.match(full.lstrip())) and m[2].strip():
         name = m[2]
         if line[0] == "\\":  # GNU escapes backslash, newline and carriage return in names
             name = re.sub(r"\\(.)", lambda e: {"n": "\n", "r": "\r"}.get(e[1], e[1]), name)

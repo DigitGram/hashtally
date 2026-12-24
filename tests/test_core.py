@@ -1678,6 +1678,8 @@ def test_a_listed_file_never_stands_in_for_a_missing_one():
         sums = Path(tmp, "SHA256SUMS")
         sums.write_text(f"{A}  end\n{A}  end \n")
         assert [core.check(tmp, e)[0] for e in core.parse(sums)] == ["ok", "missing"]
+        sums.write_text(f"{A}  end\n{A}     \n")  # a hash without a name is no entry for a file that is merely missing
+        assert core.parse(sums)[1].algo is None
 
 
 def test_a_backslash_in_a_name_is_not_a_folder():
