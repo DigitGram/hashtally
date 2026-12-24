@@ -93,7 +93,7 @@ Ubuntu ISOs: import the keys listed on ubuntu.com once, then open `SHA256SUMS` f
 ## Supported hash files
 
 GNU (`hash  file`, as written by `sha256sum`), BSD (`SHA256 (file) = hash`), SFV (`file crc32`) and files that contain only a
-digest (`file.iso.sha256`). Windows paths with backslashes, UTF-8 BOMs and CRLF line endings are handled. File names are kept exactly, including blanks at their ends, backslashes and bytes that are not UTF-8. Algorithms:
+digest (`file.iso.sha256`). Windows paths with backslashes, UTF-8 BOMs and CRLF line endings are handled. File names are kept exactly, including blanks at their ends, backslashes and bytes that are not UTF-8. SFV has no escaping: a name with a line break or with `;` or `#` at the start is refused when creating one. Algorithms:
 SHA-256, SHA-512, SHA-1, MD5, CRC32 (plus SHA-224/384 and BLAKE2b from `b2sum` for verifying). Where digests are as long as
 SHA-512 or SHA-256 but come from another algorithm, the hash file's name decides: `b2sums.txt` is BLAKE2b, a name with
 `sha3` is shown as *Unknown* instead of failing.

@@ -456,12 +456,18 @@ def _line(algo, rel, digest):
     return f"{digest}  {rel}"
 
 
+def _refuse_sfv_names(algo, names):
+    """Raises OSError for a name an SFV cannot hold: it has no escaping, so a line break cuts the name and ";" or "#" makes it a comment.
+    Called before the hashing, which can take hours."""
+    if algo == "crc32":
+        for name in names:
+            if "\n" in name or name.lstrip()[:1] in (";", "#"):
+                raise OSError(f"{shown(name)}: " + _("An SFV file cannot hold this name. Please choose another algorithm."))
+
+
 def _store(algo, lines, out):
     """Write the hash file `out` from its lines (an SFV gets its header); a link at `out` is replaced, never written through:
     a SHA256SUMS planted as a link to ~/.bashrc would cost that file."""
-    # shortcut: SFV has no escaping, so a name with a line break, or starting with ";" or "#", cannot be
-    # written back faithfully (GNU/BSD lines are escaped), and parse() trims blanks at the end of a line, so
-    # no format keeps a name that ends in whitespace; upgrade if such names ever show up.
     if algo == "crc32":
         lines = ["; Created by HashTally", *lines]
     if os.path.islink(out):
@@ -472,6 +478,7 @@ def _store(algo, lines, out):
 def write_hashfile(files, base, algo, out, progress=None):
     """Write one line per file (paths relative to `base`); returns the number of files."""
     files = [f for f in files if os.path.abspath(f) != os.path.abspath(out)]
+    _refuse_sfv_names(algo, [os.path.relpath(f, base) for f in files])
     lines = [_line(algo, os.path.relpath(f, base), hash_file(f, [algo], progress)[algo]) for f in files]
     _store(algo, lines, out)
     return len(files)
@@ -542,6 +549,7 @@ def plan_update(files, base, out):
 def write_update(plan, base, out, drop_gone, progress=None):
     """Hash what `plan` lists and write the hash file again: old entries as they were (a changed file gets its new hash),
     new ones at the end. With `drop_gone` the entries of files that no longer exist are left out. Returns the number of entries."""
+    _refuse_sfv_names(plan.algo, [key for _f, key in plan.todo])
     digests = {key: hash_file(f, [plan.algo], progress)[plan.algo] for f, key in plan.todo}
     lines, kept = [], set()
     for e in plan.entries:

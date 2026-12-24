@@ -535,6 +535,10 @@ msgstr "Brak pełnego odcisku do pobrania klucza"
 msgid "The keyserver did not answer in time"
 msgstr "Serwer kluczy nie odpowiedział na czas"
 
+#: src/core.py
+msgid "An SFV file cannot hold this name. Please choose another algorithm."
+msgstr "Plik SFV nie może zawierać tej nazwy. Wybierz inny algorytm."
+
 #: src/ui_common.py
 msgid "HashTally will fetch the key with this fingerprint from keyserver.ubuntu.com and add it to your keyring. The server learns your IP address.\n\nBefore you go on, compare this fingerprint with the one on the publisher's website:"
 msgstr "HashTally pobierze klucz o tym odcisku z keyserver.ubuntu.com i doda go do Twojego zestawu kluczy. Serwer pozna Twój adres IP.\n\nZanim przejdziesz dalej, porównaj ten odcisk z tym na stronie wydawcy:"

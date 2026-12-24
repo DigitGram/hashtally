@@ -527,6 +527,10 @@ msgstr "Sem impressão digital completa para buscar a chave"
 msgid "The keyserver did not answer in time"
 msgstr "O servidor de chaves não respondeu a tempo"
 
+#: src/core.py
+msgid "An SFV file cannot hold this name. Please choose another algorithm."
+msgstr "Um arquivo SFV não pode conter este nome. Escolha outro algoritmo."
+
 #: src/ui_common.py
 msgid "HashTally will fetch the key with this fingerprint from keyserver.ubuntu.com and add it to your keyring. The server learns your IP address.\n\nBefore you go on, compare this fingerprint with the one on the publisher's website:"
 msgstr "O HashTally vai buscar a chave com esta impressão digital em keyserver.ubuntu.com e adicioná-la ao seu chaveiro. O servidor fica sabendo o seu endereço IP.\n\nAntes de continuar, compare esta impressão digital com a do site do editor:"

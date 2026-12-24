@@ -527,6 +527,10 @@ msgstr "No hay una huella digital completa para obtener la clave"
 msgid "The keyserver did not answer in time"
 msgstr "El servidor de claves no respondió a tiempo"
 
+#: src/core.py
+msgid "An SFV file cannot hold this name. Please choose another algorithm."
+msgstr "Un archivo SFV no puede contener este nombre. Elija otro algoritmo."
+
 #: src/ui_common.py
 msgid "HashTally will fetch the key with this fingerprint from keyserver.ubuntu.com and add it to your keyring. The server learns your IP address.\n\nBefore you go on, compare this fingerprint with the one on the publisher's website:"
 msgstr "HashTally descargará la clave con esta huella digital desde keyserver.ubuntu.com y la añadirá a tu llavero. El servidor conocerá tu dirección IP.\n\nAntes de continuar, compara esta huella con la del sitio web del editor:"

@@ -217,6 +217,29 @@ def test_blanks_and_latin1_that_are_not_part_of_the_name_still_do_no_harm():
         assert [core.check(tmp, e)[0] for e in core.parse(bare)] == ["ok"]
 
 
+def test_a_name_an_sfv_cannot_hold_is_refused_before_anything_is_read():
+    for name in ("two\nlines", ";note", "#1.txt", " ;x"):
+        with tempfile.TemporaryDirectory() as tmp:
+            good, bad, out = Path(tmp, "a.txt"), Path(tmp, name), os.path.join(tmp, "x.sfv")
+            good.write_bytes(b"alpha")
+            core.write_hashfile([str(good)], tmp, "crc32", out)
+            before = Path(out).read_bytes()
+            bad.write_bytes(b"x")
+            files = [str(good), str(bad)]
+            for write in (lambda: core.write_hashfile(files, tmp, "crc32", out),
+                          lambda: core.write_update(core.plan_update(files, tmp, out), tmp, out, False)):
+                with mock.patch.object(core, "hash_file", side_effect=AssertionError("read")):
+                    try:
+                        write()
+                    except OSError as exc:
+                        assert "SFV" in str(exc), exc
+                    else:
+                        raise AssertionError(f"{name!r} was accepted")
+            assert Path(out).read_bytes() == before
+            core.write_hashfile(files, tmp, "sha256", os.path.join(tmp, "S"))  # any other format can hold it
+            assert [core.check(tmp, e)[0] for e in core.parse(os.path.join(tmp, "S"))] == ["ok", "ok"]
+
+
 def test_create_and_verify_roundtrip():
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "sub").mkdir()

@@ -519,6 +519,10 @@ msgstr "没有完整指纹，无法获取密钥"
 msgid "The keyserver did not answer in time"
 msgstr "密钥服务器未及时响应"
 
+#: src/core.py
+msgid "An SFV file cannot hold this name. Please choose another algorithm."
+msgstr "SFV 文件无法保存此名称。请选择其他算法。"
+
 #: src/ui_common.py
 msgid "HashTally will fetch the key with this fingerprint from keyserver.ubuntu.com and add it to your keyring. The server learns your IP address.\n\nBefore you go on, compare this fingerprint with the one on the publisher's website:"
 msgstr "HashTally 将从 keyserver.ubuntu.com 获取具有此指纹的密钥，并添加到您的密钥环。服务器会得知您的 IP 地址。\n\n继续之前，请将此指纹与发布者网站上的指纹进行比较："

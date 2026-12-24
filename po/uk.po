@@ -535,6 +535,10 @@ msgstr "Немає повного відбитка для отримання к�
 msgid "The keyserver did not answer in time"
 msgstr "Сервер ключів не відповів вчасно"
 
+#: src/core.py
+msgid "An SFV file cannot hold this name. Please choose another algorithm."
+msgstr "Файл SFV не може містити цю назву. Виберіть інший алгоритм."
+
 #: src/ui_common.py
 msgid "HashTally will fetch the key with this fingerprint from keyserver.ubuntu.com and add it to your keyring. The server learns your IP address.\n\nBefore you go on, compare this fingerprint with the one on the publisher's website:"
 msgstr "HashTally завантажить ключ із цим відбитком із keyserver.ubuntu.com і додасть його до вашої в’язки ключів. Сервер дізнається вашу IP-адресу.\n\nПерш ніж продовжити, порівняйте цей відбиток із відбитком на сайті видавця:"
