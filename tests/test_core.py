@@ -188,6 +188,35 @@ def test_hashfile_roundtrip_with_odd_names():
         assert [e.name for e in core.parse(Path(tmp, "S2"))] == ["end\r"]
 
 
+def test_names_with_blanks_at_their_ends_and_foreign_bytes_survive():
+    names = ["end ", "end", "tab\t", " start", os.fsdecode(b"M\xe4rz"), "Äpfel", "a\\b"]
+    with tempfile.TemporaryDirectory() as tmp:
+        for i, name in enumerate(names):
+            Path(tmp, name).write_bytes(b"%d" % i)
+        for algo in ("sha256", "crc32"):
+            out = Path(tmp, core.default_target(["", ""], algo)[1])
+            core.write_hashfile([os.path.join(tmp, n) for n in names], tmp, algo, out)
+            entries = core.parse(out)
+            assert [e.name for e in entries] == names, algo
+            assert [core.check(tmp, e)[0] for e in entries] == ["ok"] * len(names), algo
+            out.unlink()
+
+
+def test_blanks_and_latin1_that_are_not_part_of_the_name_still_do_no_harm():
+    with tempfile.TemporaryDirectory() as tmp:
+        for name in ("a.txt", "März.txt"):
+            Path(tmp, name).write_bytes(b"alpha")
+        crc = f"{zlib.crc32(b'alpha'):08X}"
+        for name, content in (("S", f"  {A}  a.txt  \n{A}  März.txt\t\n"), ("x.sfv", f" a.txt    {crc} \nMärz.txt\t{crc}\n")):
+            for encoding in ("utf-8", "latin-1"):  # latin-1: written by an old Windows tool, while the file has a UTF-8 name here
+                path = Path(tmp, name)
+                path.write_bytes(content.encode(encoding))
+                assert [(e.name, core.check(tmp, e)[0]) for e in core.parse(path)] == [("a.txt", "ok"), ("März.txt", "ok")], (name, encoding)
+        bare = Path(tmp, "a.txt.sha256")
+        bare.write_text(f"{A}    \n")
+        assert [core.check(tmp, e)[0] for e in core.parse(bare)] == ["ok"]
+
+
 def test_create_and_verify_roundtrip():
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "sub").mkdir()
@@ -1551,13 +1580,15 @@ def test_an_update_keeps_names_and_edits_that_come_in_between():
         Path(tmp, "a.txt").write_bytes(b"edited")
         core.write_update(plan, tmp, out, drop_gone=False)
         assert [t for _f, t in core.plan_update(core.collect_files([tmp]), tmp, out).todo] == ["a.txt"]
-        # a file that is no UTF-8 reads as Latin-1: not offered, nothing is garbled
+        # a name that is no UTF-8 stays as it is, byte for byte
         raw = Path(tmp, "caf\udce9.txt")
         raw.write_bytes(b"x")
         bad = Path(tmp, "latin")
         bad.write_bytes(f"{A}  ".encode() + os.fsencode(raw.name) + b"\n" + f"{A}  a.txt\n".encode())
-        assert core.plan_update(core.collect_files([tmp]), tmp, str(bad)) is None
-        assert core.unlisted_files(tmp, core.parse(str(bad)), str(bad)) == []
+        os.utime(bad, (time.time() + 10, time.time() + 10))
+        assert [os.path.basename(f) for f in core.unlisted_files(tmp, core.parse(str(bad)), str(bad))] == ["b.txt", "c.txt", "Äpfel.txt"]
+        core.write_update(core.plan_update([str(raw), str(Path(tmp, "c.txt"))], tmp, str(bad)), tmp, str(bad), drop_gone=False)
+        assert bad.read_bytes().startswith(f"{A}  ".encode() + b"caf\xe9.txt\n") and len(core.parse(str(bad))) == 3
         # a detached signature next to the list: not offered
         Path(out + ".asc").write_text("x")
         assert core.plan_update(core.collect_files([tmp]), tmp, out) is None

@@ -145,19 +145,31 @@ def _algo_of(path, digest):
 
 
 def _entry_of(path, line, is_sfv):
-    """The Entry for one line of the hash file at `path` (blank lines and comments are dealt with by the caller)."""
+    """The Entry for one line of the hash file at `path` (blank lines and comments are dealt with by the caller).
+    Blanks around a name are kept, see _real_name."""
+    full, line = line, line.strip()
     if m := _BSD.match(line):
         return Entry(m[1].lower(), m[3].lower(), m[2])
-    if is_sfv and len(parts := line.rsplit(None, 1)) == 2 and _CRC.fullmatch(parts[1]):
-        return Entry("crc32", parts[1].lower(), parts[0])
-    if m := _GNU.match(line):
+    if is_sfv and len(parts := full.rsplit(None, 1)) == 2 and _CRC.fullmatch(parts[1]):
+        return Entry("crc32", parts[1].lower(), full.rstrip()[:-9])  # one blank and the CRC
+    if _BARE.match(line) and Path(path).suffix:  # "file.iso.sha256" containing just the digest; without
+        return Entry(_algo_of(path, line), line.lower(), Path(path).stem)  # suffix the stem is the file itself
+    if m := _GNU.match(full.lstrip()):
         name = m[2]
         if line[0] == "\\":  # GNU escapes backslash, newline and carriage return in names
             name = re.sub(r"\\(.)", lambda e: {"n": "\n", "r": "\r"}.get(e[1], e[1]), name)
         return Entry(_algo_of(path, m[1]), m[1].lower(), name)
-    if _BARE.match(line) and Path(path).suffix:  # "file.iso.sha256" containing just the digest; without
-        return Entry(_algo_of(path, line), line.lower(), Path(path).stem)  # suffix the stem is the file itself
     return Entry(None, "", line)
+
+
+def _real_name(base, name):
+    """`name` as the list spells it if that file is there or nothing else fits. Otherwise the blanks around it may be the list's own (columns, an
+    edit by hand), and bytes that are no UTF-8 may be Latin-1 from an old Windows tool whose file has a UTF-8 name here."""
+    raw = os.fsencode(name)
+    spellings = [name, name.strip()]
+    if raw != name.encode("utf-8", "replace"):
+        spellings += [raw.decode("latin-1"), raw.decode("latin-1").strip()]
+    return next((s for s in spellings if resolve(base, s)), name) if len(set(spellings)) > 1 else name
 
 
 def read_hashfile(path):
@@ -177,18 +189,18 @@ def parse(path, raw=None):
     raw = read_hashfile(path) if raw is None else raw
     if not raw:
         return []
-    try:
-        text = raw.decode("utf-8-sig")  # also strips the BOM Windows tools write
-    except UnicodeDecodeError:  # shortcut: a file with a name that is no UTF-8 is read as Latin-1 as a whole, so that name is not found; upgrade when it matters
-        text = raw.decode("latin-1")
+    text = raw.decode("utf-8-sig", "surrogateescape")  # also strips the BOM Windows tools write; a name that is no UTF-8 keeps its bytes
     is_sfv = str(path).lower().endswith((".sfv", ".crc"))
     lines = re.split(r"\r?\n", text)  # not splitlines(): it also cuts at U+2028, \x0b and \x85 inside names
     if raw.startswith(_PGP_HEADER.encode()):  # gpg reads the raw bytes: after a BOM the armor is not on line 1, and it checks a later block
         if lines[0].rstrip(" \t\r") != _PGP_HEADER:  # gpg skips such a line and checks a later block instead
             return []
         lines = _signed_lines(lines)
-    entries = [_entry_of(path, line, is_sfv) for line in map(str.strip, lines) if line and line[0] not in ";#"]
-    return entries if any(e.digest for e in entries) else []
+    entries = [_entry_of(path, line, is_sfv) for line in lines if line.strip() and line.lstrip()[0] not in ";#"]
+    if not any(e.digest for e in entries):
+        return []
+    base = os.path.dirname(path)
+    return [e._replace(name=_real_name(base, e.name)) if e.digest else e for e in entries]
 
 
 def resolve(base, name):
@@ -220,7 +232,7 @@ def expected_hash(path, algos):
         except OSError:
             continue
         for e in entries:
-            if e.algo in algos and os.path.normpath(e.name.replace("\\", "/")) == name:
+            if e.algo in algos and name in (os.path.normpath(e.name), os.path.normpath(e.name.replace("\\", "/"))):
                 found.setdefault(e.algo, (e.digest, other))
     return next((found[a] for a in algos if a in found), None)
 
@@ -489,8 +501,7 @@ def plan_update(files, base, out):
         raw = read_hashfile(out)
         entries = parse(out, raw)
         cutoff = os.stat(out).st_mtime_ns
-        raw.decode("utf-8-sig")  # a name that is no UTF-8 was read as Latin-1: writing it back would garble every such name
-    except (OSError, UnicodeDecodeError):
+    except OSError:
         return None
     algos = {e.algo for e in entries}
     if not entries or len(algos) != 1 or None in algos or algos - set(ALGOS) or raw.startswith(_PGP_HEADER.encode()):
@@ -563,10 +574,6 @@ def unlisted_files(base, entries, hashfile):
     Empty for a list of one file: that is a download's checksum, and its folder holds other things. Not followed: links to folders."""
     names = [_key(e.name, base) for e in entries]
     if len(names) < 2:
-        return []
-    try:
-        read_hashfile(hashfile).decode("utf-8-sig")
-    except (OSError, UnicodeDecodeError):  # names read as Latin-1 would not match the folder: every such file would show as unlisted
         return []
     listed = set(names)
     roots = {n.split(os.sep)[0] for n in names if os.sep in n} - {os.pardir}  # a list that names "../x" does not make the parent folder its business

@@ -38,7 +38,7 @@ whether they are identical (`hashtally --compare-files a b` in a terminal). The 
 **Update.** If the hash file you are about to create exists and is a plain list of one algorithm (not clear-signed, not a link),
 the window offers *Update* next to *Overwrite*. An update hashes only files that no entry names yet and files changed since the
 hash file was written; every other entry stays as it is and is **not checked again**, so use Verify for that. The file keeps its
-algorithm. Entries of files that no longer exist stay unless you switch on *Remove entries of deleted files*. The file is written again as a plain list: comments and the BSD style are not kept. It is not offered for a list with a detached signature next to it or with names that are not UTF-8. The hash file does
+algorithm. Entries of files that no longer exist stay unless you switch on *Remove entries of deleted files*. The file is written again as a plain list: comments and the BSD style are not kept. It is not offered for a list with a detached signature next to it. The hash file does
 not store dates, so its own date is the cut-off: a copy of it made later hides an edit made before the copy. In a terminal:
 `hashtally --create --update` (and `--prune`).
 
@@ -93,7 +93,7 @@ Ubuntu ISOs: import the keys listed on ubuntu.com once, then open `SHA256SUMS` f
 ## Supported hash files
 
 GNU (`hash  file`, as written by `sha256sum`), BSD (`SHA256 (file) = hash`), SFV (`file crc32`) and files that contain only a
-digest (`file.iso.sha256`). Windows paths with backslashes, UTF-8 BOMs and CRLF line endings are handled. Algorithms:
+digest (`file.iso.sha256`). Windows paths with backslashes, UTF-8 BOMs and CRLF line endings are handled. File names are kept exactly, including blanks at their ends, backslashes and bytes that are not UTF-8. Algorithms:
 SHA-256, SHA-512, SHA-1, MD5, CRC32 (plus SHA-224/384 and BLAKE2b from `b2sum` for verifying). Where digests are as long as
 SHA-512 or SHA-256 but come from another algorithm, the hash file's name decides: `b2sums.txt` is BLAKE2b, a name with
 `sha3` is shown as *Unknown* instead of failing.
