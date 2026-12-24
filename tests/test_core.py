@@ -220,6 +220,16 @@ def test_a_foreign_part_file_is_neither_used_nor_deleted():
         assert sorted(os.listdir(tmp)) == ["SHA256SUMS", "SHA256SUMS.part", "victim", "x.sha256", "x.sha256.part"]  # no temp file of its own is left
 
 
+def test_a_hash_file_can_have_a_very_long_name():
+    with tempfile.TemporaryDirectory() as tmp:
+        for name in ("n" * 248, "x" * 99 + "ü" * 74):  # with ".sha256" 255 and 254 bytes; in the second the temp name is cut within a letter
+            file = Path(tmp, name)
+            file.write_bytes(b"alpha")
+            out = os.path.join(*core.default_target([str(file)], "sha256"))
+            core.write_hashfile([str(file)], tmp, "sha256", out)
+            assert [core.check(tmp, e)[0] for e in core.parse(out)] == ["ok"], name
+
+
 def test_write_hashfile_keeps_the_old_file_when_writing_fails():
     from unittest import mock
     with tempfile.TemporaryDirectory() as tmp:

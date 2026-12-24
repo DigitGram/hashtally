@@ -421,7 +421,8 @@ def write_atomic(path, text):
     and an existing file keeps its mode."""
     path = os.path.realpath(path)  # the rename would replace a link itself
     folder, name = os.path.split(path)
-    part = os.path.join(folder, f"{name}.{secrets.token_hex(4)}.part")  # random: nobody else's file is in the way
+    start = os.fsencode(name)[:100].decode("utf-8", "ignore")  # a long name with an ending would not fit; "ignore": the cut may go through a letter
+    part = os.path.join(folder, f"{start}.{secrets.token_hex(4)}.part")  # random: nobody else's file is in the way
     try:
         with open(part, "x", encoding="utf-8", errors="surrogateescape") as f:  # a name that is no UTF-8 goes in byte for byte
             f.write(text)
