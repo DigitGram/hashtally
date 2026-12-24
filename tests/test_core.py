@@ -238,6 +238,12 @@ def test_a_name_an_sfv_cannot_hold_is_refused_before_anything_is_read():
             assert Path(out).read_bytes() == before
             core.write_hashfile(files, tmp, "sha256", os.path.join(tmp, "S"))  # any other format can hold it
             assert [core.check(tmp, e)[0] for e in core.parse(os.path.join(tmp, "S"))] == ["ok", "ok"]
+    try:
+        core.refuse_sfv_names("crc32", ["  "])  # reads back as a line without a name
+    except OSError:
+        pass
+    else:
+        raise AssertionError("a name of blanks was accepted")
 
 
 def test_a_file_that_changes_while_it_is_read_gives_no_hash():
