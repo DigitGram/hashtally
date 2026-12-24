@@ -335,6 +335,11 @@ def signed_file(path, raw=None):
     return target
 
 
+def is_hashfile(path):
+    """Is this a hash file or a signature? The name decides what gets read, as in the context menu; the content has the last word."""
+    return signed_file(path) is not None or bool(_HASHFILE_NAME.search(os.path.basename(path).lower()) and parse(path))
+
+
 def _first_signature(status):
     """(verdict, key, signer, fingerprint) of the first signature in gpg's `--status-fd` output; the verdict is None if there is none."""
     verdict, key, signer, fingerprint, key_missing = None, "", "", "", False

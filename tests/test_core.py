@@ -1526,8 +1526,9 @@ def test_gui_asks_for_the_window_even_in_a_terminal_and_settings_always_is_one()
         sums = cli_folder(tmp)
         code, out, opened = run_main(["--gui", sums], tty=True)
         assert code is None and out == "" and opened == [("verify", [sums])]
-        code, out, opened = run_main([], tty=True)  # no files: the settings window
-        assert code is None and out == "" and opened == [("settings", [])]
+        code, out, opened = run_main([], tty=True)  # no files: the start window
+        assert code is None and out == "" and opened == [("start", [])]
+        assert run_main(["--settings"], tty=True)[2] == [("settings", [])]
 
 
 def test_prune_without_update_is_an_error_not_silently_ignored():

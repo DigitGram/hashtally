@@ -3,6 +3,7 @@
 # ruff: noqa: E402
 """GTK 4 / libadwaita front end: one window class per action.
 
+    StartWindow     without files: drop some or choose what to do
     VerifyWindow    open a hash file and check every file it lists: a ring and the verdict on top, the problems
                     below grouped by kind, the files that are fine folded away; plus the GPG signature when one
                     is found next to the file
@@ -34,6 +35,7 @@ from ui_verify import SignedFileWindow, VerifyWindow
 from ui_create import CreateWindow
 from ui_compare import CompareFilesWindow, CompareWindow
 from ui_settings import SettingsWindow
+from ui_start import StartWindow
 
 
 def load_css():
@@ -87,6 +89,34 @@ def pick_second(app, first):
     Gtk.FileDialog(title=_("Choose the second file"), initial_folder=Gio.File.new_for_path(os.path.dirname(first))).open(None, None, chosen)
 
 
+def open_task(app, mode, paths):
+    """Shows the window(s) for `mode` and returns them; none while a dialog asks for a second file."""
+    if mode == "start":
+        windows = [StartWindow(app, lambda mode, paths: open_task(app, mode, paths))]
+    elif mode == "settings":
+        windows = [SettingsWindow(app)]
+    elif not paths:  # e.g. the Scripts menu of Files' empty background
+        windows = [BaseWindow(app, _("No file selected"), size=(420, 300))]
+        windows[0].show_page("error", status_page("dialog-warning-symbolic", _("No file selected")))
+    elif mode == "verify":
+        windows = verify_windows(app, paths)
+    elif mode == "create":
+        windows = [CreateWindow(app, paths)]
+    elif len(paths) == 2 and all(os.path.isfile(p) for p in paths):
+        windows = [CompareFilesWindow(app, paths)]
+    elif mode == "compare":
+        windows = [CompareWindow(app, paths)]
+    elif len(paths) == 1 and os.path.isfile(paths[0]):
+        pick_second(app, paths[0])
+        return []
+    else:
+        windows = [BaseWindow(app, _("Compare files"), size=(480, 420))]  # the text may wrap to two lines
+        windows[0].show_page("error", status_page("dialog-warning-symbolic", _("Please select one or two files")))
+    for window in windows:
+        window.present()
+    return windows
+
+
 def run(mode, paths):
     """Open the window(s) for `mode` and enter the GTK main loop."""
     GLib.set_prgname(APP_ID)  # window class = app id, so the shell finds our .desktop file and icon
@@ -97,30 +127,8 @@ def run(mode, paths):
         Gtk.Window.set_default_icon_name(APP_ID)
         load_css()
         fresh = core.first_run_entries()
-        if mode != "settings" and not paths:  # e.g. the Scripts menu of Files' empty background
-            window = BaseWindow(app, _("No file selected"), size=(420, 300))
-            window.show_page("error", status_page("dialog-warning-symbolic", _("No file selected")))
-            windows = [window]
-        elif mode == "verify":
-            windows = verify_windows(app, paths)
-        elif mode == "create":
-            windows = [CreateWindow(app, paths)]
-        elif mode == "compare":
-            windows = [CompareFilesWindow(app, paths) if len(paths) == 2 and all(os.path.isfile(p) for p in paths) else CompareWindow(app, paths)]
-        elif mode == "compare-files" and len(paths) == 1 and os.path.isfile(paths[0]):
-            pick_second(app, paths[0])
-            return
-        elif mode == "compare-files":
-            if len(paths) == 2 and all(os.path.isfile(p) for p in paths):
-                windows = [CompareFilesWindow(app, paths)]
-            else:
-                windows = [BaseWindow(app, _("Compare files"), size=(480, 420))]  # the text may wrap to two lines
-                windows[0].show_page("error", status_page("dialog-warning-symbolic", _("Please select one or two files")))
-        else:
-            windows = [SettingsWindow(app)]
-        for window in windows:
-            window.present()
-        if fresh and mode == "settings" and (running := core.files_running(core.file_managers())):
+        windows = open_task(app, mode, paths)
+        if fresh and mode in ("start", "settings") and (running := core.files_running(core.file_managers())):
             windows[0].offer_restart(running)
         if windows and mode != "settings":  # the settings window has its own button
             weekly_update_check(windows[0])

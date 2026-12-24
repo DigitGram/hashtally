@@ -671,6 +671,38 @@ msgstr ""
 msgid "Choose the second file"
 msgstr ""
 
+#: src/ui_start.py
+msgid "Back"
+msgstr ""
+
+#: src/ui_start.py
+msgid "Drop files here"
+msgstr ""
+
+#: src/ui_start.py
+msgid "or choose a task"
+msgstr ""
+
+#: src/ui_start.py
+msgid "What would you like to do?"
+msgstr ""
+
+#: src/ui_start.py
+msgid "SHA256SUMS, .sha256, .sfv and others"
+msgstr ""
+
+#: src/ui_start.py
+msgid "For files or a folder"
+msgstr ""
+
+#: src/ui_start.py
+msgid "Check a file against the value from a website"
+msgstr ""
+
+#: src/ui_start.py
+msgid "Are two files identical?"
+msgstr ""
+
 #: src/ui_settings.py
 msgid "Algorithm speed"
 msgstr ""

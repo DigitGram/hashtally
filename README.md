@@ -166,7 +166,8 @@ installer. (The releases up to 1.3 have a separate `install.sh.asc` instead: `gp
 | Create | Select files or folders → right-click → Scripts → *HashTally: Create hash file*. The file is named after the selection (`name.sha256`, or `SHA256SUMS` for several items); the name can be changed before creating |
 | Compare | Select one file → right-click → Scripts → *HashTally: Show or compare hash*, then paste a hash (a whole line from a hash file works too). With two files selected it tells whether they are identical |
 | Compare two files | Select two files → right-click → Scripts → *HashTally: Compare files* |
-| Settings | Open **HashTally** from the Activities overview, or run `hashtally --settings` |
+| Without the file manager | Open **HashTally** from the Activities overview, then drop files on the window or choose a task. A hash file is verified at once; for other files the window shows the tasks that fit |
+| Settings | In the main menu of every window, or run `hashtally --settings` |
 
 The *Scripts* entries are always listed, because Nautilus scripts cannot depend on the selection. All of them
 start with "HashTally:"; if you prefer, the settings collect them in one *HashTally* submenu.
@@ -189,6 +190,7 @@ hashtally --create --update /mnt/backup    # adds only new and changed files to 
 hashtally --compare ubuntu.iso             # print the hashes
 hashtally --compare ubuntu.iso 3a7b...     # does this hash match?
 hashtally --compare a.iso b.iso            # are these two files identical?
+hashtally                                  # the start window: drop files or choose a task
 hashtally --settings                       # always the window
 ```
 

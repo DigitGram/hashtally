@@ -677,6 +677,38 @@ msgstr "Podaj dokładnie dwa pliki"
 msgid "Choose the second file"
 msgstr "Wybierz drugi plik"
 
+#: src/ui_start.py
+msgid "Back"
+msgstr "Wstecz"
+
+#: src/ui_start.py
+msgid "Drop files here"
+msgstr "Upuść pliki tutaj"
+
+#: src/ui_start.py
+msgid "or choose a task"
+msgstr "lub wybierz zadanie"
+
+#: src/ui_start.py
+msgid "What would you like to do?"
+msgstr "Co chcesz zrobić?"
+
+#: src/ui_start.py
+msgid "SHA256SUMS, .sha256, .sfv and others"
+msgstr "SHA256SUMS, .sha256, .sfv i inne"
+
+#: src/ui_start.py
+msgid "For files or a folder"
+msgstr "Dla plików lub folderu"
+
+#: src/ui_start.py
+msgid "Check a file against the value from a website"
+msgstr "Porównaj plik z wartością ze strony internetowej"
+
+#: src/ui_start.py
+msgid "Are two files identical?"
+msgstr "Czy dwa pliki są identyczne?"
+
 #: src/ui_settings.py
 msgid "Algorithm speed"
 msgstr "Szybkość algorytmów"

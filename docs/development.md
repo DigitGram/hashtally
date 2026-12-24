@@ -15,7 +15,7 @@ src/cli.py           terminal mode: the same work as the windows, as text (no GT
 src/core.py          all logic: hashing, hash-file parser, GPG check, settings, Nautilus scripts (no GTK)
 src/ui_gtk.py        GTK 4 / libadwaita entry: opens the window for the chosen mode
 src/ui_common.py     shared widgets (ring, hero), formatters and the base window
-src/ui_verify.py     the verify window; ui_create.py, ui_compare.py, ui_settings.py the other three
+src/ui_verify.py     the verify window; ui_start.py, ui_create.py, ui_compare.py, ui_settings.py the others
 src/ui_about.py      artwork of the About dialog (ui_about_art.py)
 src/about_info.py    the Troubleshooting and What's New pages of the About dialog (the same file in TrustCopy and NfoGlow)
 src/i18n.py          tiny gettext replacement that reads po/*.po directly

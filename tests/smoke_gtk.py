@@ -27,6 +27,7 @@ import ui_compare  # noqa: E402
 import ui_create  # noqa: E402
 import ui_gtk  # noqa: E402
 import ui_settings  # noqa: E402
+import ui_start  # noqa: E402
 import ui_verify  # noqa: E402
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
@@ -460,6 +461,87 @@ def a_name_an_sfv_cannot_hold_keeps_the_options(app):
     return (stopped, created) == (True, True) or (stopped, created)
 
 
+def start_window_offers_what_fits(app):
+    """Files dropped on the start window: a task that is the only one opens at once, otherwise the window shows those that fit."""
+    opened, seen = [], []
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, text in (("a.txt", "alpha"), ("b.txt", "beta"), ("resums.txt", "no hashes"), ("SHA256SUMS", f"{A}  a.txt\n"), ("a.txt.sig", "x")):
+            Path(tmp, name).write_text(text)
+
+        def drop(*names):
+            window = ui_start.StartWindow(app, lambda *args: opened.append(args))
+            window.present()
+            window._dropped([Gio.File.new_for_path(os.path.join(tmp, name)) for name in names])
+            spin(0.1)
+            rows = [task for task, row in window.rows.items() if row.get_parent()]
+            seen.append((rows, window.back.get_visible(), window in app.get_windows()))
+            return window
+
+        one = drop("a.txt")
+        one.rows["create"].emit("activated")
+        drop("a.txt", "b.txt").back.emit("clicked")  # and back to all tasks
+        window = app.get_windows()[0]
+        all_again = len([row for row in window.rows.values() if row.get_parent()]) == 4 and not window.back.get_visible()
+        window.destroy()
+        drop("resums.txt").destroy()  # only its name looks like a hash file
+        for names in (["SHA256SUMS"], ["a.txt.sig"], ["."], ["a.txt", "b.txt", "SHA256SUMS"]):
+            drop(*names)
+    tasks = [(mode, len(paths)) for mode, paths in opened]
+    fits = [(["create", "compare", "compare-files"], True, True), (["create", "compare-files"], True, True), (["create", "compare", "compare-files"], True, True)]
+    ok = seen[:3] == fits and not any(alive for _rows, _back, alive in seen[3:]) and all_again
+    return ok and tasks == [("create", 1), ("verify", 1), ("verify", 1), ("create", 1), ("create", 3)] or (seen, all_again, tasks)
+
+
+def start_window_asks_for_two_files_to_compare(app):
+    """Files from two folders: the first dialog returns one, a second one asks for the other. Cancel keeps the window."""
+    opened, answers = [], []
+
+    class Dialog:
+        def __init__(self, title):
+            answers.append(title)
+
+        def set_initial_folder(self, folder):
+            answers.append(folder.get_path())
+
+        def open(self, parent, cancellable, done):
+            done(self, "/y/b" if answers.count("/x") == 2 else None)
+
+        def open_multiple(self, parent, cancellable, done):
+            done(self, "/x/a")
+
+        def open_finish(self, result):
+            if result is None:
+                raise GLib.Error("dismissed")
+            return Gio.File.new_for_path(result)
+
+        def open_multiple_finish(self, result):
+            return [Gio.File.new_for_path(result)]
+
+    window = ui_start.StartWindow(app, lambda *args: opened.append(args))
+    window.present()
+    with mock.patch.object(ui_start.Gtk, "FileDialog", Dialog):
+        window.rows["compare-files"].emit("activated")
+        stayed = not opened and window in app.get_windows()
+        window.rows["compare-files"].emit("activated")
+    spin(0.1)
+    closed = window not in app.get_windows()
+    return (stayed, closed, opened) == (True, True, [("compare-files", ["/x/a", "/y/b"])]) or (stayed, closed, opened, answers)
+
+
+def every_mode_opens_its_window(app):
+    with tempfile.TemporaryDirectory() as tmp:
+        a, b = Path(tmp, "a.txt"), Path(tmp, "b.txt")
+        a.write_text("a")
+        b.write_text("b")
+        got = []
+        for mode, paths in (("start", []), ("settings", []), ("verify", []), ("create", [a]), ("compare", [a]), ("compare", [a, b]), ("compare-files", [a, b]), ("compare-files", [a, b, a])):
+            windows = ui_gtk.open_task(app, mode, [str(p) for p in paths])
+            got.append(type(windows[0]).__name__)
+            spin(0.1)
+            windows[0].destroy()
+    return got == ["StartWindow", "SettingsWindow", "BaseWindow", "CreateWindow", "CompareWindow", "CompareFilesWindow", "CompareFilesWindow", "BaseWindow"] or got
+
+
 def a_window_without_checksums_closes(app):
     """The page for a file that is no hash file closes like any other window."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -653,7 +735,7 @@ def main():
         for check in (counts_open_their_files, detail_window_opens_again_after_closing, failed_files_are_checked_again, user_ids_split_and_keys_need_a_full_fingerprint, fingerprint_is_copied_without_spaces, import_asks_twice_and_only_then_fetches, empty_lines_stay_grey, gpg_is_awaited_aloud, paths_read_as_in_files, copy_leaves_blocks_out, own_hash_copied_by_hand_is_no_match,
                       names_that_are_no_utf8_open, thousands_never_freeze, none_found_is_the_problem, signature_comes_first,
                       bad_signature_takes_over, size_is_fixed, missing_files_show_in_the_ring, unchecked_signature_marks_the_green_ring, ring_parts_fit, compare_shows_the_verdict, autofill_says_where_it_came_from,
-                      unwritable_folder_stops_before_hashing, a_name_an_sfv_cannot_hold_keeps_the_options, a_window_without_checksums_closes, files_without_checksums_share_one_window, create_window_fits_its_page, question_fits_a_fresh_window, settings_tabs_fit_in_every_language, two_files_are_compared, speed_test_opens_its_window, unlisted_files_get_a_line_that_is_no_verdict, an_existing_hash_file_is_added_to, about_dialog_fills):
+                      unwritable_folder_stops_before_hashing, a_name_an_sfv_cannot_hold_keeps_the_options, start_window_offers_what_fits, start_window_asks_for_two_files_to_compare, every_mode_opens_its_window, a_window_without_checksums_closes, files_without_checksums_share_one_window, create_window_fits_its_page, question_fits_a_fresh_window, settings_tabs_fit_in_every_language, two_files_are_compared, speed_test_opens_its_window, unlisted_files_get_a_line_that_is_no_verdict, an_existing_hash_file_is_added_to, about_dialog_fills):
             if (result := check(app)) is not True:
                 failures.append(f"{check.__name__}: {result}")
         if not overwrite_is_confirmed(app):

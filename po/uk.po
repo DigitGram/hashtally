@@ -677,6 +677,38 @@ msgstr "Вкажіть рівно два файли"
 msgid "Choose the second file"
 msgstr "Виберіть другий файл"
 
+#: src/ui_start.py
+msgid "Back"
+msgstr "Назад"
+
+#: src/ui_start.py
+msgid "Drop files here"
+msgstr "Перетягніть файли сюди"
+
+#: src/ui_start.py
+msgid "or choose a task"
+msgstr "або виберіть завдання"
+
+#: src/ui_start.py
+msgid "What would you like to do?"
+msgstr "Що ви хочете зробити?"
+
+#: src/ui_start.py
+msgid "SHA256SUMS, .sha256, .sfv and others"
+msgstr "SHA256SUMS, .sha256, .sfv та інші"
+
+#: src/ui_start.py
+msgid "For files or a folder"
+msgstr "Для файлів або теки"
+
+#: src/ui_start.py
+msgid "Check a file against the value from a website"
+msgstr "Порівняти файл зі значенням із вебсайту"
+
+#: src/ui_start.py
+msgid "Are two files identical?"
+msgstr "Чи однакові два файли?"
+
 #: src/ui_settings.py
 msgid "Algorithm speed"
 msgstr "Швидкість алгоритмів"

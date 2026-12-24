@@ -205,9 +205,6 @@ class SettingsWindow(BaseWindow):
     def _show_chosen_algos(self):
         self.algo_expander.set_subtitle(", ".join(core.ALGOS[a] for a in core.compare_algos()))
 
-    def toast(self, text):
-        self.toasts.add_toast(Adw.Toast(title=text, use_markup=False))  # an error text may hold a path with "&"
-
     def apply(self, key, value):
         """Saves one setting at once; a new language or menu style renames or moves the right-click entries."""
         before = core.menu_entries()
@@ -249,19 +246,3 @@ class SettingsWindow(BaseWindow):
         if yes:
             before = core.menu_entries()
             GLib.idle_add(self.finish_change, before, core.reset_config(), True)  # like apply(): not inside the dialog's answer
-
-    def offer_restart(self, programs):
-        """The file managers only show changed script entries after a restart."""
-        if programs == ["nautilus"]:
-            # TRANSLATORS: "Files" is the name of the GNOME file manager (Nautilus), "Dateien" in German; put the name in quotes the way your language does
-            text = _("The file manager (“Files”) has to restart to show the new entries. Open windows close, and running file operations may be cancelled.")
-        else:
-            # TRANSLATORS: {names} is a list of program names, such as "Nautilus, Nemo"
-            text = _("A restart of {names} applies the change. Open windows close, and running file operations may be cancelled.").format(
-                names=", ".join(fm.title() for fm in programs))
-        warning_dialog(self, _("Restart the file manager?"), text, _("Later"), _("Restart"),
-                       lambda yes: self.restart_chosen(yes, programs), style=Adw.ResponseAppearance.SUGGESTED)
-
-    def restart_chosen(self, yes, programs):
-        if yes:
-            core.restart_files(self.get_application(), self.toast, programs)

@@ -22,7 +22,7 @@ MODES = {
     "create": "create a hash file for the given files or folders",
     "compare": "show hashes of a file, compare them with a pasted value, or compare two files",
     "compare-files": "tell whether two files are identical",
-    "settings": "open the settings (default without files)",
+    "settings": "open the settings",
     "install-scripts": "(re)create the Nautilus right-click entries",
     "remove-scripts": "remove the Nautilus right-click entries",
 }
@@ -30,7 +30,7 @@ MODES = {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("files", nargs="*", help="files or folders to work on")
+    parser.add_argument("files", nargs="*", help="files or folders to work on; without any, a window asks for them")
     group = parser.add_mutually_exclusive_group()
     for mode, text in MODES.items():
         group.add_argument(f"--{mode}", dest="mode", action="store_const", const=mode, help=text)
@@ -56,8 +56,8 @@ def main():
         sys.exit(core.install_scripts(remove_only=args.mode == "remove-scripts"))  # an error text, or None
 
     paths = [os.path.abspath(f) for f in args.files]
-    mode = args.mode or ("verify" if paths else "settings")
-    if mode != "settings" and not args.gui and (args.strict or sys.stdout.isatty()):  # Nautilus scripts and launchers have no terminal: they get the window
+    mode = args.mode or ("verify" if paths else "start")
+    if mode not in ("start", "settings") and not args.gui and (args.strict or sys.stdout.isatty()):  # Nautilus scripts and launchers have no terminal: they get the window
         import cli
         sys.exit({"verify": lambda: cli.verify(paths, args.quiet, args.strict), "compare": lambda: cli.compare(args.files, args.quiet),
                   "compare-files": lambda: cli.compare_two(args.files, args.quiet),

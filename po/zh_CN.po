@@ -661,6 +661,38 @@ msgstr "请恰好指定两个文件"
 msgid "Choose the second file"
 msgstr "选择第二个文件"
 
+#: src/ui_start.py
+msgid "Back"
+msgstr "返回"
+
+#: src/ui_start.py
+msgid "Drop files here"
+msgstr "将文件拖放到此处"
+
+#: src/ui_start.py
+msgid "or choose a task"
+msgstr "或选择一项任务"
+
+#: src/ui_start.py
+msgid "What would you like to do?"
+msgstr "您想做什么？"
+
+#: src/ui_start.py
+msgid "SHA256SUMS, .sha256, .sfv and others"
+msgstr "SHA256SUMS、.sha256、.sfv 等"
+
+#: src/ui_start.py
+msgid "For files or a folder"
+msgstr "用于文件或文件夹"
+
+#: src/ui_start.py
+msgid "Check a file against the value from a website"
+msgstr "将文件与网站上的值进行比对"
+
+#: src/ui_start.py
+msgid "Are two files identical?"
+msgstr "两个文件是否相同？"
+
 #: src/ui_settings.py
 msgid "Algorithm speed"
 msgstr "算法速度"

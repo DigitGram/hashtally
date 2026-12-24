@@ -45,6 +45,7 @@ statuspage.ht-caution image { color: @warning_color; opacity: 1; }
 statuspage.ht-failure image { color: @error_color; opacity: 1; }
 .ht-match    { box-shadow: inset 0 0 0 2px @success_color; }
 .ht-mismatch { box-shadow: inset 0 0 0 2px @error_color; }
+.ht-drop:drop(active) { box-shadow: inset 0 0 0 3px alpha(currentColor, 0.3); }  /* not the accent colour: on Ubuntu it looks like an error */
 .ht-row-match { background: alpha(@success_bg_color, 0.12); }
 """
 # The icon in the middle of a ring that is one colour: done, failed, careful
@@ -711,6 +712,25 @@ class BaseWindow(Adw.ApplicationWindow):
     def show_page(self, name, widget):
         self.stack.add_named(widget, name)
         self.stack.set_visible_child_name(name)
+
+    def toast(self, text):
+        self.toasts.add_toast(Adw.Toast(title=text, use_markup=False))  # an error text may hold a path with "&"
+
+    def offer_restart(self, programs):
+        """The file managers only show changed script entries after a restart."""
+        if programs == ["nautilus"]:
+            # TRANSLATORS: "Files" is the name of the GNOME file manager (Nautilus), "Dateien" in German; put the name in quotes the way your language does
+            text = _("The file manager (“Files”) has to restart to show the new entries. Open windows close, and running file operations may be cancelled.")
+        else:
+            # TRANSLATORS: {names} is a list of program names, such as "Nautilus, Nemo"
+            text = _("A restart of {names} applies the change. Open windows close, and running file operations may be cancelled.").format(
+                names=", ".join(fm.title() for fm in programs))
+        warning_dialog(self, _("Restart the file manager?"), text, _("Later"), _("Restart"),
+                       lambda yes: self.restart_chosen(yes, programs), style=Adw.ResponseAppearance.SUGGESTED)
+
+    def restart_chosen(self, yes, programs):
+        if yes:
+            core.restart_files(self.get_application(), self.toast, programs)
 
     def cancel(self, *args):
         if self.job:

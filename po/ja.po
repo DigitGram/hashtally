@@ -661,6 +661,38 @@ msgstr "ファイルをちょうど2つ指定してください"
 msgid "Choose the second file"
 msgstr "2つ目のファイルを選択"
 
+#: src/ui_start.py
+msgid "Back"
+msgstr "戻る"
+
+#: src/ui_start.py
+msgid "Drop files here"
+msgstr "ここにファイルをドロップ"
+
+#: src/ui_start.py
+msgid "or choose a task"
+msgstr "または操作を選択"
+
+#: src/ui_start.py
+msgid "What would you like to do?"
+msgstr "何をしますか？"
+
+#: src/ui_start.py
+msgid "SHA256SUMS, .sha256, .sfv and others"
+msgstr "SHA256SUMS、.sha256、.sfv など"
+
+#: src/ui_start.py
+msgid "For files or a folder"
+msgstr "ファイルまたはフォルダー用"
+
+#: src/ui_start.py
+msgid "Check a file against the value from a website"
+msgstr "ウェブサイトの値とファイルを照合"
+
+#: src/ui_start.py
+msgid "Are two files identical?"
+msgstr "2 つのファイルは同一ですか？"
+
 #: src/ui_settings.py
 msgid "Algorithm speed"
 msgstr "アルゴリズムの速度"
