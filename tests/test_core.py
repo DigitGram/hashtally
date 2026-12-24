@@ -1332,7 +1332,9 @@ def test_cli_strict_makes_a_missing_file_a_failure():
         assert code == cli.FAILED and "FAILED" in out and "1 missing" in out and "not a problem" not in out, out
         code, out, opened = run_main(["--strict", sums], tty=False)  # a script or a timer has no terminal: still text and an exit code, no window
         assert code == cli.FAILED and "FAILED" in out and opened == [], (code, out, opened)
-        assert run_main(["--strict", "--gui", sums], tty=False)[2] == [("verify", [sums])]
+        for args in (["--strict"], ["--strict", "--gui", sums], ["--strict", "--settings"], ["--strict", "--create", sums], ["--strict", "--compare", sums]):
+            code, out, opened = run_main(args, tty=False)
+            assert code == 2 and not opened, (args, code, opened)  # a script must not take a window or another answer for a passed check
 
 
 def test_cli_quiet_leaves_out_the_banner_and_the_files_that_are_fine():

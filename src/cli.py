@@ -4,7 +4,7 @@
 
 hashtally.py picks this module when it is started from a terminal. The look follows install.sh: a banner, then one
 line per step with [✓] [✗] [!] [i] in front, no colours (a state is a symbol and a word, so it survives a log, a
-screen reader and a copy into a bug report). Exit codes: 0 all fine, 1 a mismatch, an error or a forged signature,
+screen reader and a copy into a bug report). Exit codes: 0 all fine, 1 a mismatch, an error or a forged signature (with --strict also a missing file),
 2 the command could not run (bad arguments, unreadable file).
 
 shortcut: the labels of the tables (expected, found, MISMATCH, ...) are English in every language, as in sha256sum and

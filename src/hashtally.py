@@ -46,6 +46,8 @@ def main():
     args = parser.parse_args()
     if args.prune and not args.update:
         parser.error("--prune only works together with --update")  # not silently ignored: the entries would stay
+    if args.strict and (args.gui or args.mode != "verify" and (args.mode or not args.files)):
+        parser.error("--strict only works with --verify and without --gui")  # a script must not take another answer, or a window, for a passed check
 
     cfg = core.load_config()
     i18n.set_language(cfg["language"])
