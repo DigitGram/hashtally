@@ -1672,6 +1672,14 @@ def test_blanks_added_to_a_signed_line_do_not_change_the_name():
             planted.unlink()
 
 
+def test_a_listed_file_never_stands_in_for_a_missing_one():
+    with tempfile.TemporaryDirectory() as tmp:
+        Path(tmp, "end").write_bytes(b"alpha")
+        sums = Path(tmp, "SHA256SUMS")
+        sums.write_text(f"{A}  end\n{A}  end \n")
+        assert [core.check(tmp, e)[0] for e in core.parse(sums)] == ["ok", "missing"]
+
+
 def test_a_backslash_in_a_name_is_not_a_folder():
     with tempfile.TemporaryDirectory() as tmp:
         for name in ("a\\b", "a/b", "z", "win/x"):
