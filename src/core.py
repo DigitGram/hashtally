@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shlex
 import shutil
 import subprocess
@@ -419,10 +420,9 @@ def write_atomic(path, text):
     """Replace `path` with `text` all at once, so a crash never leaves half a file. A link stays a link
     and an existing file keeps its mode."""
     path = os.path.realpath(path)  # the rename would replace a link itself
-    part = f"{path}.part"
+    folder, name = os.path.split(path)
+    part = os.path.join(folder, f"{name}.{secrets.token_hex(4)}.part")  # random: nobody else's file is in the way
     try:
-        with contextlib.suppress(FileNotFoundError):
-            os.unlink(part)  # a stale part or a planted link: never write through it
         with open(part, "x", encoding="utf-8", errors="surrogateescape") as f:  # a name that is no UTF-8 goes in byte for byte
             f.write(text)
         with contextlib.suppress(FileNotFoundError):  # a new file keeps the default mode; an old one its own

@@ -207,13 +207,17 @@ def test_create_and_verify_roundtrip():
         assert [core.check(tmp, e)[0] for e in core.parse(out)] == ["bad", "missing"]
 
 
-def test_a_planted_part_link_is_not_written_through():
+def test_a_foreign_part_file_is_neither_used_nor_deleted():
     with tempfile.TemporaryDirectory() as tmp:
-        victim, out = Path(tmp, "victim"), Path(tmp, "x.sha256")
+        victim, out, foreign = Path(tmp, "victim"), Path(tmp, "x.sha256"), Path(tmp, "SHA256SUMS.part")
         victim.write_text("precious\n")
+        foreign.write_text("a download\n")
         os.symlink(victim, str(out) + ".part")
         core.write_atomic(str(out), "new\n")
+        core.write_atomic(str(Path(tmp, "SHA256SUMS")), "new\n")
         assert victim.read_text() == "precious\n" and out.read_text() == "new\n" and not out.is_symlink()
+        assert foreign.read_text() == "a download\n"
+        assert sorted(os.listdir(tmp)) == ["SHA256SUMS", "SHA256SUMS.part", "victim", "x.sha256", "x.sha256.part"]  # no temp file of its own is left
 
 
 def test_write_hashfile_keeps_the_old_file_when_writing_fails():
