@@ -59,7 +59,8 @@ class Cancelled(Exception):
 def hash_file(path, algos, progress=None):
     """Return {algo: hexdigest} for several algorithms in one read pass.
 
-    `progress(nbytes)` is called per chunk and may raise Cancelled to abort.
+    `progress(nbytes)` is called per chunk and may raise Cancelled to abort. A file that is written to meanwhile raises OSError:
+    the digest would be that of a mix of old and new.
     """
     hashers = {a: hashlib.new(a) for a in algos if a != "crc32"}
     want_crc, crc = "crc32" in algos, [0]  # the CRC costs up to a third more time, so only when asked for
@@ -69,6 +70,7 @@ def hash_file(path, algos, progress=None):
     updates = [h.update for h in hashers.values()] + [add_crc] * want_crc
     # a thread per algorithm: hashlib and zlib let go of the GIL for a chunk this big, so several algorithms take about as long as the slowest, not the sum
     with open(path, "rb") as f, (ThreadPoolExecutor(len(updates)) if len(updates) > 1 else contextlib.nullcontext()) as pool:
+        before = os.fstat(f.fileno())
         while chunk := f.read(1 << 20):
             if pool:
                 list(pool.map(lambda update: update(chunk), updates))  # list(): waits for all, and raises what one raised
@@ -77,6 +79,9 @@ def hash_file(path, algos, progress=None):
                     update(chunk)
             if progress:
                 progress(len(chunk))
+        after = os.fstat(f.fileno())
+        if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+            raise OSError(f"{shown(path)}: " + _("The file was changed while it was read"))
     digests = {a: h.hexdigest() for a, h in hashers.items()}
     if want_crc:
         digests["crc32"] = f"{crc[0]:08x}"

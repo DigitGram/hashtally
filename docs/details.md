@@ -42,6 +42,8 @@ algorithm. Entries of files that no longer exist stay unless you switch on *Remo
 not store dates, so its own date is the cut-off: a copy of it made later hides an edit made before the copy. In a terminal:
 `hashtally --create --update` (and `--prune`).
 
+**Files in use.** A file that is written to while it is hashed (a running log, a download) has no checksum that fits it. Create then stops, names the file and leaves an existing hash file as it was; Verify lists the file as an error, and *Retry failed* checks it again.
+
 **Algorithm speed.** In the settings, *Test* measures how fast this computer calculates each algorithm (about a second, from memory, one core) and opens a window with a bar for each, fastest first, marked secure or not, and a recommendation: the fastest secure one, with a note if CRC32, MD5 or SHA-1 is faster but not secure against deliberate changes. Only advice, it changes no setting; a drive is often slower than the algorithm.
 
 ## Settings

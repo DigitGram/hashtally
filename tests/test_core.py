@@ -240,6 +240,32 @@ def test_a_name_an_sfv_cannot_hold_is_refused_before_anything_is_read():
             assert [core.check(tmp, e)[0] for e in core.parse(os.path.join(tmp, "S"))] == ["ok", "ok"]
 
 
+def test_a_file_that_changes_while_it_is_read_gives_no_hash():
+    with tempfile.TemporaryDirectory() as tmp:
+        file, out = Path(tmp, "log"), Path(tmp, "SHA256SUMS")
+        for change in (lambda: os.truncate(file, 5), lambda: file.open("r+b").write(b"new")):  # shorter; the same size
+            file.write_bytes(b"x" * (3 << 20))
+            os.utime(file, (1, 1))
+            out.write_text(f"{A}  log\n")
+            calls = []
+
+            def progress(n):
+                calls.append(n)
+                if len(calls) == 1:
+                    change()
+            try:
+                core.write_hashfile([str(file)], tmp, "sha256", out, progress)
+            except OSError as exc:
+                assert "log" in str(exc), exc
+            else:
+                raise AssertionError("the hash of a mix of old and new was written")
+            assert out.read_text() == f"{A}  log\n"
+            calls.clear()
+            file.write_bytes(b"x" * (3 << 20))
+            os.utime(file, (1, 1))
+            assert core.check(tmp, core.Entry("sha256", A, "log"), progress)[0] == "error"
+
+
 def test_create_and_verify_roundtrip():
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "sub").mkdir()

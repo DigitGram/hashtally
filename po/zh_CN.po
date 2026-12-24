@@ -520,6 +520,10 @@ msgid "The keyserver did not answer in time"
 msgstr "密钥服务器未及时响应"
 
 #: src/core.py
+msgid "The file was changed while it was read"
+msgstr "文件在读取过程中被更改"
+
+#: src/core.py
 msgid "An SFV file cannot hold this name. Please choose another algorithm."
 msgstr "SFV 文件无法保存此名称。请选择其他算法。"
 

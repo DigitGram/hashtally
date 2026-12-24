@@ -528,6 +528,10 @@ msgid "The keyserver did not answer in time"
 msgstr "Le serveur de clés n'a pas répondu à temps"
 
 #: src/core.py
+msgid "The file was changed while it was read"
+msgstr "Le fichier a été modifié pendant sa lecture"
+
+#: src/core.py
 msgid "An SFV file cannot hold this name. Please choose another algorithm."
 msgstr "Un fichier SFV ne peut pas contenir ce nom. Veuillez choisir un autre algorithme."
 
