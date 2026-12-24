@@ -131,10 +131,11 @@ MAX_HASHFILE = 16 << 20  # bytes; a SHA256SUMS for a whole distribution is far b
 
 def _signed_lines(lines):
     """The part of a clear-signed file that gpg verified: after the armor headers, before the signature,
-    with the dash escaping ("- -x" for "-x") undone. Anything outside it is not covered by the signature."""
+    with the dash escaping ("- -x" for "-x") undone. Anything outside it is not covered by the signature, and neither are
+    blanks at the end of a line: kept, they would let anyone point a signed hash at another file."""
     start = next((i + 1 for i, line in enumerate(lines) if not line.strip(" \t\r")), len(lines))  # gpg also ends the armor headers at a line of blanks
     end = next((i for i in range(start, len(lines)) if lines[i].startswith("-----")), len(lines))  # gpg ends the signed text at any line of five dashes, whatever follows
-    return [line[2:] if line.startswith("- ") else line for line in lines[start:end]]
+    return [line.removeprefix("- ").rstrip(" \t\r") for line in lines[start:end]]
 
 
 def _algo_of(path, digest):
@@ -196,7 +197,8 @@ def parse(path, raw=None):
         return []
     text = raw.decode("utf-8-sig", "surrogateescape")  # also strips the BOM Windows tools write; a name that is no UTF-8 keeps its bytes
     is_sfv = str(path).lower().endswith((".sfv", ".crc"))
-    lines = re.split(r"\r?\n", text)  # not splitlines(): it also cuts at U+2028, \x0b and \x85 inside names
+    lines = [line.rstrip("\r") for line in text.split("\n")]  # not splitlines(): it also cuts at U+2028, \x0b and \x85 inside names.
+    # Every \r at the end goes: a detached signature in text mode does not cover them, see _signed_lines
     if raw.startswith(_PGP_HEADER.encode()):  # gpg reads the raw bytes: after a BOM the armor is not on line 1, and it checks a later block
         if lines[0].rstrip(" \t\r") != _PGP_HEADER:  # gpg skips such a line and checks a later block instead
             return []

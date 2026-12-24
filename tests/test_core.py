@@ -1655,6 +1655,23 @@ def test_an_update_keeps_names_and_edits_that_come_in_between():
         assert core.plan_update(core.collect_files([tmp]), tmp, out) is None
 
 
+def test_blanks_added_to_a_signed_line_do_not_change_the_name():
+    """gpg does not sign blanks at the end of a line: kept, they would point the signed hash at another file."""
+    with tempfile.TemporaryDirectory() as tmp:
+        Path(tmp, "a.iso").write_bytes(b"evil")
+        sums = Path(tmp, "SHA256SUMS")
+        for blanks in (" ", "\t", "\r", "\r\r", " \t \r"):
+            planted = Path(tmp, "a.iso" + blanks)
+            planted.write_bytes(b"alpha")
+            sums.write_bytes(f"-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\n{A}  a.iso{blanks}\n-----BEGIN PGP SIGNATURE-----\n\nAAAA\n-----END PGP SIGNATURE-----\n".encode())
+            entry, = core.parse(sums)
+            assert entry.name == "a.iso" and core.check(tmp, entry)[0] == "bad", (blanks, entry)
+            if not blanks.strip("\r"):  # a detached signature in text mode does not cover these either
+                sums.write_bytes(f"{A}  a.iso{blanks}\n".encode())
+                assert core.parse(sums) == [entry], blanks
+            planted.unlink()
+
+
 def test_a_backslash_in_a_name_is_not_a_folder():
     with tempfile.TemporaryDirectory() as tmp:
         for name in ("a\\b", "a/b", "z", "win/x"):
