@@ -58,8 +58,8 @@ def main():
     core.sync_entries()  # an outdated extension is replaced; without python3-nautilus the Scripts entries come back
     if args.mode in ("install-scripts", "remove-scripts"):
         error = core.install_scripts(remove_only=args.mode == "remove-scripts")
-        if args.forget and core.load_config()["integrated"]:
-            core.set_option("integrated", False)
+        if args.forget and core.load_config()["entries_created"]:
+            core.set_option("entries_created", False)
         sys.exit(error)  # a text, or None
 
     paths = [os.path.abspath(f) for f in args.files]

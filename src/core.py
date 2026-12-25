@@ -724,7 +724,7 @@ DEFAULTS = {"language": "auto", "algorithm": "sha256", "clipboard": True, "unlis
             "update_check": False, "update_last": 0,  # weekly check at start: off until the user switches it on
             "menu_name": "",  # the extension's submenu: empty = MENU_DIR
             "extension": False,  # opt-in: entries from a nautilus-python extension (needs python3-nautilus) instead of the Scripts folder
-            "integrated": False,  # the .deb creates the right-click entries at the first start (see first_run_entries)
+            "entries_created": False,  # the .deb creates the right-click entries at the first start (see first_run_entries)
             "copied": ""}  # the last value a window put on the clipboard itself: no window may take it back as "expected"
 
 
@@ -1002,10 +1002,12 @@ def install_scripts(remove_only=False):
 
 def first_run_entries():
     """The .deb cannot write into the users' homes, so its first start creates the right-click entries, once.
-    True if it did now (the file managers then need a restart to show them)."""
-    if not PACKAGED or load_config()["integrated"]:
+    True if there were none before (the file managers then need a restart to show them). Up to 1.7 the setting was called "integrated" and stayed
+    when the package was removed, so it says nothing about the entries."""
+    if not PACKAGED or load_config()["entries_created"]:
         return False
-    return install_scripts() is None and set_option("integrated", True) is None
+    new = not _our_entries(SCRIPTS_DIR) and not _ours(EXTENSION_FILE)
+    return install_scripts() is None and set_option("entries_created", True) is None and new
 
 
 # --------------------------------------------------------------------------- restarting the file managers

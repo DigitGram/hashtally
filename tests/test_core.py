@@ -661,6 +661,15 @@ def test_a_package_installed_again_creates_the_entries_again():
             assert core.first_run_entries() and len(list(core.SCRIPTS_DIR.iterdir())) == 4 and core.load_config()["algorithm"] == "sha512"
 
 
+def test_a_package_that_replaces_an_older_one_creates_missing_entries():
+    with settings_sandbox(), mock.patch.object(core, "PACKAGED", True):
+        core.CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        core.CONFIG_FILE.write_text('{"integrated": true}')  # 1.7 left this behind when it was removed
+        assert core.first_run_entries() and len(list(core.SCRIPTS_DIR.iterdir())) == 4
+        core.CONFIG_FILE.write_text('{"integrated": true}')  # an update: they are there
+        assert not core.first_run_entries()  # nothing new, so no offer to restart Files
+
+
 def test_only_our_own_entries_are_removed():
     with settings_sandbox():
         core.install_scripts()
