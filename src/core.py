@@ -31,13 +31,16 @@ except ImportError:
 import i18n
 from i18n import N_, _
 
-__version__ = "1.7"
+__version__ = "1.8"
 APP_ID = "io.github.digitgram.HashTally"
 AUTHOR = "DigitGram"  # shown in the About dialog; also named in the file headers, README and install.sh
 COPYRIGHT = f"© 2026 {AUTHOR}"
 # What's New in the About dialog: the notes of this version (AppStream markup: <p>, <ul>/<ol> with <li>, <em>, <code>), in English.
 # A version without an entry shows no such page, so a release that forgets it shows nothing stale.
 RELEASE_NOTES = {
+    "1.8": "<p>HashTally now opens with a start window: drop files on it or choose a task. The settings have moved to the main menu.</p>"
+           "<p>The list of checked files can be searched, and large hash files no longer freeze the window.</p>"
+           "<p>Updating a hash file now also notices files that were replaced by an older version.</p>",
     "1.7": "<p>In a terminal, <code>--verify --strict</code> treats missing files as a failure, for example to check a backup from a script.</p>"
            "<p>Unusual file names in hash files are read exactly, and a file that changes while it is being hashed is reported.</p>",
     "1.6": "<p>The About window links to the website, bug reports and discussions, and has a Troubleshooting page "
