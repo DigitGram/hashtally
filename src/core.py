@@ -525,8 +525,8 @@ def _key(name, base=None):
 
 def plan_update(files, base, out):
     """What updating the hash file `out` with `files` would do, or None if it cannot be updated: it is a link, clear-signed,
-    holds lines that are not checksums or more than one algorithm. A file is hashed when no entry names it or when it is newer than the
-    hash file; every other entry stays as it is. shortcut: the hash file keeps no dates, so its own date is the cut-off: a
+    holds lines that are not checksums or more than one algorithm. A file is hashed when no entry names it or when it was changed or
+    put there after the hash file was written; every other entry stays as it is. shortcut: the hash file keeps no dates, so its own date is the cut-off: a
     copy of it made later hides an edit from before the copy. Upgrade if that bites."""
     stamp = time.time_ns()
     try:
@@ -557,7 +557,8 @@ def plan_update(files, base, out):
             added += 1
             continue
         try:
-            newer = os.stat(f).st_mtime_ns > cutoff
+            info = os.stat(f)
+            newer = max(info.st_mtime_ns, info.st_ctime_ns) > cutoff  # ctime: an older version put in its place keeps its old date
         except OSError:
             newer = True  # unreadable now: the job says why
         if newer:

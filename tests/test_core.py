@@ -1659,6 +1659,21 @@ def test_a_hash_file_is_updated_with_what_is_new_or_changed():
         assert not os.path.exists(out + ".part")
 
 
+def test_an_older_version_put_in_place_is_a_change():
+    """`cp -p`, a restore from a backup or an unpacked archive keep the old date of the file."""
+    with tempfile.TemporaryDirectory() as tmp:
+        photo, old, out = Path(tmp, "p.jpg"), Path(tmp, "old"), os.path.join(tmp, "SHA256SUMS")
+        photo.write_bytes(b"alpha")
+        core.write_hashfile([str(photo)], tmp, "sha256", out)
+        time.sleep(0.05)  # the clock of the file system is coarse
+        old.write_bytes(b"beta")
+        os.utime(old, (1_000_000_000, 1_000_000_000))
+        old.replace(photo)
+        plan = core.plan_update([str(photo)], tmp, out)
+        core.write_update(plan, tmp, out, drop_gone=False)
+        assert plan.changed == 1 and core.parse(out)[0].digest == B, plan
+
+
 def test_a_hash_file_that_cannot_be_updated_is_not_offered():
     with tempfile.TemporaryDirectory() as tmp:
         Path(tmp, "a.txt").write_bytes(b"alpha")
