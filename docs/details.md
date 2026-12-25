@@ -78,6 +78,8 @@ hashtally --verify ubuntu.iso.sha256       # one line per file, then the GPG ver
 not download. It always answers as text, even without a terminal, so a script or a timer can use the exit code.
 Without a display every command answers as text.
 
+A hash you pass to `--compare` is checked with the algorithm its length stands for, even if that one is switched off in the settings.
+
 ## Signature check
 
 When you open a hash file and a signature lies next to it (`SHA256SUMS.gpg`, `.sig`, `.asc` or `.sign`) or the file itself is

@@ -1460,6 +1460,17 @@ def test_cli_compare_matches_a_pasted_hash_and_says_no_match_otherwise():
         assert code == cli.FAILED and "No match" in out and B in out and "<== matches" not in out, out
 
 
+def test_cli_compare_calculates_what_the_given_hash_can_be():
+    """A hash that is switched off, or that HashTally only verifies, is no "No match"."""
+    with tempfile.TemporaryDirectory() as tmp, mock.patch.object(core, "compare_algos", lambda: ["sha256"]):
+        path = Path(tmp, "a.txt")
+        path.write_bytes(b"alpha")
+        for algo in ("md5", "sha1", "sha224", "sha384", "sha512", "blake2b"):
+            code, out, _err = run_cli(cli.compare, [str(path), hashlib.new(algo, b"alpha").hexdigest()])
+            assert code == cli.OK and f"{core.algo_name(algo)} matches" in out, (algo, out)
+            assert run_cli(cli.compare, [str(path), hashlib.new(algo, b"beta").hexdigest()])[0] == cli.FAILED, algo
+
+
 def test_cli_compare_without_a_hash_shows_them_and_uses_a_hash_file_next_to_the_file():
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp, "a.txt")

@@ -352,7 +352,9 @@ def compare(args, quiet=False):
         return _fail(_("Please select one or two files"))
     path = paths[0]
     algos = core.compare_algos()
-    extra = ["blake2b"] if "sha512" in algos else []  # a pasted b2sum is as long as a SHA-512
+    given = core.norm_hash(paths[1]) if len(paths) == 2 else ""
+    # what the given hash can be is always calculated, also if it is switched off: "No match" must be true. A b2sum is as long as a SHA-512
+    extra = {core.DIGEST_LEN.get(len(given)), "blake2b" if len(given) == 128 else None} - {None, *algos}
     try:  # the file may vanish between the check and here
         size, modified = os.path.getsize(path), os.path.getmtime(path)
     except OSError as exc:
@@ -371,7 +373,7 @@ def compare(args, quiet=False):
     progress.clear()
 
     listed = core.expected_hash(path, algos) if len(paths) == 1 else None  # what a hash file next to it says
-    wanted = core.norm_hash(paths[1]) if len(paths) == 2 else (listed[0] if listed else "")
+    wanted = given or (listed[0] if listed else "")
     hits = [a for a, d in digests.items() if d == wanted] if wanted else []
     for algo in algos:
         mark = "  <== matches" if algo in hits else ""
