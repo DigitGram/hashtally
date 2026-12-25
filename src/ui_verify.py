@@ -13,11 +13,12 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, GObject, Gtk, Pango
+from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 import core
 from i18n import N_, _, _n
-from ui_common import badge, BaseWindow, column_page, FilesDialog, group, Hero, ICONS, Job, progress_text, Row, short_path, show_in_folder, signature_row, signature_texts, size_text, status_page
+from ui_common import ALL, badge, BaseWindow, column_page, FilesDialog, group, Hero, ICONS, Job, ListWindow, progress_text, Row, short_path, show_in_folder, signature_row, signature_texts, size_text, status_page
+from ui_moved import MovedWindow
 
 # Problem kinds of a checked file that is there, in the order of their groups: (label, icon, colour class); the label
 # is translated where it is shown, so a language picked in the settings applies to the next window. A file that is
@@ -31,7 +32,6 @@ PROBLEMS = {
 
 # The kinds the overview lists, and the statuses each one holds.
 KINDS = {"ok": ("ok",), "moved": ("moved",), "missing": ("missing",), "bad": tuple(PROBLEMS)}
-ALL = "all"
 TINTS = {"bad": "error", "unknown": "error", "error": "error", "missing": "warning"}  # the colour of a row that is not fine
 
 
@@ -89,65 +89,27 @@ class KindRow(Adw.ActionRow):
             (self.remove_css_class if n else self.add_css_class)("ht-empty")  # no card while there is nothing in it
 
 
-class DetailWindow(Adw.Window):
+class DetailWindow(ListWindow):
     """Every file of the list in a table, filtered by kind, filling in while the check runs. A Gtk.ColumnView only draws
     the lines in sight, so tens of thousands of files are no trouble."""
 
     def __init__(self, parent, kind):
-        super().__init__(title=parent.get_title(), default_width=860, default_height=480)  # on its own, not transient: only a window of its own has minimize and maximize
-        self.parent_window, self.kind = parent, kind
-        self.query = ""  # what the search looks for, in lower case; "" shows every file
-        self.filter = Gtk.CustomFilter.new(lambda row: (self.kind == ALL or row.status in KINDS[self.kind]) and self._matches(row))
-        self.shown = Gtk.FilterListModel(model=parent.store, filter=self.filter)
-        wide = 420 if parent.counts["moved"] else 200  # a moved file shows its old and its new name
+        tabs = ((ALL, None, None), ("ok", "success", None), ("missing", "warning", None), ("bad", "error", None))
+        super().__init__(parent, kind, tabs, (860, 480))
         view = Gtk.ColumnView(model=Gtk.NoSelection(model=self.shown),
                               show_row_separators=True, css_classes=["data-table", "ht-table"])
-        for title, bind, width in ((_("Status"), self._status, self._status_width()), (_("File"), self._file, wide), (_("Size"), self._size, 90),
+        for title, bind, width in ((_("Status"), self._status, self._status_width()), (_("File"), self._file, 200), (_("Size"), self._size, 90),
                                    (_("Algorithm"), self._algo, 100), (_("Expected hash"), self._expected, 200), (_("Found hash"), self._found, 200)):
             factory = Gtk.SignalListItemFactory()
             factory.connect("setup", self._setup)
             factory.connect("bind", lambda f, item, bind=bind: self._bound(item, bind))
             view.append_column(Gtk.ColumnViewColumn(title=title, factory=factory, fixed_width=width, expand=title == _("File"), resizable=True))
-        self.buttons, self.tab_labels, first = {}, {}, None
-        switch = Gtk.Box(css_classes=["linked"])
-        for key, dot in ((ALL, None), ("ok", "success"), ("moved", "ht-moved"), ("missing", "warning"), ("bad", "error")):
-            button = Gtk.ToggleButton(group=first, active=key == kind)
-            first = first or button
-            content = Gtk.Box(spacing=6)
-            if dot:
-                content.append(Gtk.Label(label="●", css_classes=[dot]))
-            self.tab_labels[key] = Gtk.Label()
-            content.append(self.tab_labels[key])
-            button.set_child(content)
-            button.connect("toggled", lambda b, key=key: b.get_active() and self.show_kind(key))
-            self.buttons[key] = button
-            switch.append(button)
-        self.entry = Gtk.SearchEntry(placeholder_text=_("Search files"), width_request=320)
-        self.entry.connect("search-changed", self._searched)
-        self.search = Gtk.SearchBar(child=self.entry)
-        self.search.connect_entry(self.entry)  # Escape closes the bar and empties it
-        find = Gtk.ToggleButton(icon_name="edit-find-symbolic", tooltip_text=_("Search files"))
-        find.bind_property("active", self.search, "search-mode-enabled", GObject.BindingFlags.BIDIRECTIONAL)
-        keys = Gtk.ShortcutController()
-        keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("<Control>f"), action=Gtk.CallbackAction.new(self._find)))
-        keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("<Control>w"), action=Gtk.NamedAction.new("window.close")))
-        keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("Escape"), action=Gtk.CallbackAction.new(self._escape)))
-        self.add_controller(keys)
-        self.nothing = Gtk.Label(label=_("No files found"), can_target=False, visible=False, css_classes=["title-4", "dim-label"])
-        self.shown.connect("items-changed", lambda *a: self._show_nothing())
-        content = Gtk.Overlay(child=Gtk.ScrolledWindow(child=view))
-        content.add_overlay(self.nothing)
-        header = Adw.HeaderBar(title_widget=switch)
-        header.pack_start(find)
-        page = Adw.ToolbarView(content=content)
-        page.add_top_bar(header)
-        page.add_top_bar(self.search)
+        page = self.show_view(view)
         self.signature, self.summary = Gtk.Box(spacing=8, hexpand=True, margin_end=24), Gtk.Box(spacing=6)
         footer = Gtk.Box(margin_start=12, margin_end=12, margin_top=8, margin_bottom=8)
         footer.append(self.signature)
         footer.append(self.summary)
         page.add_bottom_bar(footer)
-        self.set_content(page)
         self.refresh()
 
     @staticmethod
@@ -161,44 +123,18 @@ class DetailWindow(Adw.Window):
             widths.append(probe.measure(Gtk.Orientation.HORIZONTAL, -1)[1])
         return max(widths) + 32
 
-    def show_kind(self, kind):
-        self.kind = kind
-        self.buttons[kind].set_active(True)
-        self.filter.changed(Gtk.FilterChange.DIFFERENT)
+    def in_kind(self, row):
+        return self.kind == ALL or row.status in KINDS[self.kind]
 
-    def _find(self, *args):
-        self.search.set_search_mode(True)
-        self.entry.grab_focus()
-        return True
-
-    def _escape(self, *args):
-        """First the search, wherever the focus is, then the window."""
-        if self.search.get_search_mode():
-            self.search.set_search_mode(False)
-        else:
-            self.close()
-        return True
-
-    def _show_nothing(self):
-        self.nothing.set_visible(bool(self.query) and not self.shown.get_n_items())
-
-    def _matches(self, row):
-        return not self.query or self.query in self._file(row)[0].casefold()
-
-    def _searched(self, entry):
-        self.query = entry.get_text().strip().casefold()
-        self.hits = [row for row in self.parent_window.rows if self._matches(row)]  # kept: refresh runs many times a second during a check
-        self.filter.changed(Gtk.FilterChange.DIFFERENT)
-        self._show_nothing()
-        self.refresh()
+    def text_of(self, row):
+        return self._file(row)[2]
 
     def refresh(self):
         """The tabs' counts, of the hits during a search, and the footer, always of all files: the signature on the left, the sums on the right."""
         win = self.parent_window
         counts, problems = win.counts, sum(win.counts[k] for k in PROBLEMS)
         found, total = (Counter(row.status for row in self.hits), len(self.hits)) if self.query else (counts, len(win.rows))
-        self.buttons["moved"].set_visible(counts["moved"] > 0)
-        for key, label in ((ALL, _("All")), ("ok", _("Verified")), ("moved", _("Moved")), ("missing", _("Missing")), ("bad", _("Mismatch"))):
+        for key, label in ((ALL, _("All")), ("ok", _("Verified")), ("missing", _("Missing")), ("bad", _("Mismatch"))):
             self.tab_labels[key].set_label(f"{label} {total if key == ALL else sum(found[k] for k in KINDS[key])}")
         sig = []
         if win.sig:
@@ -257,8 +193,8 @@ class DetailWindow(Adw.Window):
         return f"●  {_(label)}", [color], None
 
     def _file(self, row):
-        name = core.shown(f"{row.name} → {row.moved}" if row.moved else row.name)
-        return name, ["dim-label" if row.status == "ok" else "heading"], name  # the files that are fine stay in the background
+        name = core.shown(row.name)
+        return name, ["dim-label" if row.status == "ok" else "heading"], core.shown(f"{row.name} → {row.moved}") if row.moved else name  # the files that are fine stay in the background
 
     def _size(self, row):
         return size_text(row) or "–", ["numeric", *([] if row.status in PROBLEMS else ["dim-label"])], None
@@ -360,7 +296,7 @@ class VerifyWindow(BaseWindow):
         name = os.path.basename(hashfile)
         super().__init__(app, name, size=(self.WIDTH, 200))
         self.base, self.hashfile = os.path.dirname(hashfile), hashfile
-        self.detail = None  # before the page that ends here: _on_close asks for it
+        self.detail = self.moved = None  # their windows; before the page that ends here: _on_close asks for them
         self.raw, self.rows, error = found or read_list(hashfile)
         if not self.rows:
             self.show_page("error", status_page("dialog-error-symbolic", _("Cannot read file"), str(error)) if error
@@ -373,7 +309,7 @@ class VerifyWindow(BaseWindow):
         self.began = time.time_ns()  # what is changed from here on is newer than this check
         self.store = Gio.ListStore(item_type=Row)  # every file, for the DetailWindow
         self.store.splice(0, 0, self.rows)
-        self.connect("destroy", lambda w: self.detail and self.detail.destroy())  # the table goes with its window
+        self.connect("destroy", lambda w: self._close_lists())  # the tables go with their window
         self.index = self.checked = self.listed = 0  # the job's row and how many it checked (set by its thread); how many the page lists
         self.at = None  # the place in the queue that the page shows as being checked
         self._plan(list(range(len(self.rows))))
@@ -440,12 +376,25 @@ class VerifyWindow(BaseWindow):
         self._show_counts()
 
     def _on_close(self, *args):
-        if self.detail:
-            self.detail.destroy()  # the table goes with its window
-            self.detail = None
+        self._close_lists()
         return super()._on_close(*args)
 
+    def _close_lists(self):
+        for window in (self.detail, self.moved):
+            if window:
+                window.destroy()
+        self.detail = self.moved = None
+
+    def _open_moved(self):
+        if not self.moved:
+            self.moved = MovedWindow(self)
+            self.moved.set_application(self.get_application())
+            self.moved.connect("close-request", lambda w: setattr(self, "moved", None))
+        self.moved.present()
+
     def _open(self, kind):
+        if kind == "moved":
+            return self._open_moved()
         if self.detail:
             self.detail.search.set_search_mode(False)  # the line that was clicked counts all files of its kind
             self.detail.show_kind(kind)
@@ -693,6 +642,8 @@ class VerifyWindow(BaseWindow):
             self.unlisted = [f for f in self.unlisted if f not in set(added)]
             if self.detail:
                 self.detail._searched(self.detail.entry)
+            if self.moved and not self.counts["moved"]:
+                self.moved.close()  # nothing left to show
             self.toast(_("Hash file updated"))
         self._side_job(_("Updating hash file …"), work, done)
 

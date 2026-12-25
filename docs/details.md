@@ -29,7 +29,8 @@ a list of a single file (a download's `.sha256`) never gets the row: its folder 
 
 **Moved files.** When files are missing, *Search* reads the files that are not in the list, in the folder of the hash file and
 all folders below it, and compares their content with the missing ones. A hit counts as *Moved*: its checksum matches, only its place or
-name is another. An empty file must also have kept its name, as all empty files are alike. The search is not offered for a list of a single file.
+name is another. A click on *Moved* lists these files with their place before and now,
+what changed in bold. An empty file must also have kept its name, as all empty files are alike. The search is not offered for a list of a single file.
 
 **Update list.** After a check, *Update list …* writes what it found into the hash file: the new place of moved files (their checksums stay),
 the files that are not listed yet (in the folders the list covers, see *Not listed*), and, only if you switch it on, the removal of missing files. A file that differs keeps its old

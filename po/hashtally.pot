@@ -442,11 +442,11 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: src/ui_verify.py
+#: src/ui_common.py
 msgid "Search files"
 msgstr ""
 
-#: src/ui_verify.py
+#: src/ui_common.py
 msgid "No files found"
 msgstr ""
 
@@ -968,6 +968,42 @@ msgid "{n} file with problems keeps its old checksum."
 msgid_plural "{n} files with problems keep their old checksums."
 msgstr[0] ""
 msgstr[1] ""
+
+#: src/ui_moved.py
+msgid "Moved files"
+msgstr ""
+
+#: src/ui_moved.py
+msgid "Name changed"
+msgstr ""
+
+#: src/ui_moved.py
+msgid "Folder changed"
+msgstr ""
+
+#: src/ui_moved.py
+msgid "Name and folder changed"
+msgstr ""
+
+#: src/ui_moved.py
+msgid "Name"
+msgstr ""
+
+#: src/ui_moved.py
+msgid "Folder"
+msgstr ""
+
+#: src/ui_moved.py
+msgid "Both"
+msgstr ""
+
+#: src/ui_moved.py
+msgid "Before"
+msgstr ""
+
+#: src/ui_moved.py
+msgid "Now"
+msgstr ""
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py

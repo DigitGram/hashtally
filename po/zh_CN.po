@@ -435,11 +435,11 @@ msgstr "状态"
 msgid "All"
 msgstr "全部"
 
-#: src/ui_verify.py
+#: src/ui_common.py
 msgid "Search files"
 msgstr "搜索文件"
 
-#: src/ui_verify.py
+#: src/ui_common.py
 msgid "No files found"
 msgstr "未找到文件"
 
@@ -951,6 +951,42 @@ msgstr[0] "之后 {name} 将有 {n} 个条目。"
 msgid "{n} file with problems keeps its old checksum."
 msgid_plural "{n} files with problems keep their old checksums."
 msgstr[0] "{n} 个有问题的文件将保留原来的校验和。"
+
+#: src/ui_moved.py
+msgid "Moved files"
+msgstr "已移动的文件"
+
+#: src/ui_moved.py
+msgid "Name changed"
+msgstr "名称已更改"
+
+#: src/ui_moved.py
+msgid "Folder changed"
+msgstr "文件夹已更改"
+
+#: src/ui_moved.py
+msgid "Name and folder changed"
+msgstr "名称和文件夹已更改"
+
+#: src/ui_moved.py
+msgid "Name"
+msgstr "名称"
+
+#: src/ui_moved.py
+msgid "Folder"
+msgstr "文件夹"
+
+#: src/ui_moved.py
+msgid "Both"
+msgstr "两者"
+
+#: src/ui_moved.py
+msgid "Before"
+msgstr "之前"
+
+#: src/ui_moved.py
+msgid "Now"
+msgstr "现在"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py

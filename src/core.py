@@ -685,12 +685,15 @@ def unlisted_files(base, entries, hashfile, everywhere=False, progress=lambda n:
     return sorted(found)
 
 
+def split_name(name):
+    """(folder, name) of an entry; a list from Windows separates them with backslashes."""
+    return os.path.split(os.path.normpath(name.replace("\\", "/")))
+
+
 def find_moved(missing, base, files, progress=None):
     """Which of the `missing` entries {position: Entry} lie somewhere else now, as {position: name relative to `base`}: one of `files` has
     the same content. Files that kept their name are read first, and reading stops once every entry is found."""
-    def last(name):
-        return name.replace("\\", "/").rpartition("/")[2]
-    names, wanted, found = {last(e.name) for e in missing.values()}, {}, {}
+    names, wanted, found = {split_name(e.name)[1] for e in missing.values()}, {}, {}
     for i, e in missing.items():
         if e.algo:
             wanted.setdefault((e.algo, e.digest), []).append(i)
@@ -706,7 +709,7 @@ def find_moved(missing, base, files, progress=None):
             continue
         for key in digests.items():
             if places := wanted.get(key):
-                i = next((i for i in places if last(missing[i].name) == name), places[0])
+                i = next((i for i in places if split_name(missing[i].name)[1] == name), places[0])
                 found[i] = os.path.relpath(path, base)
                 places.remove(i)
                 if not places:

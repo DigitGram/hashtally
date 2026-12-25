@@ -37,6 +37,8 @@ row.ht-empty { background-color: @window_bg_color; }
 .ht-tint-error, row.ht-tint-error { background: alpha(@error_color, 0.045); }
 .ht-tint-warning, row.ht-tint-warning { background: alpha(@warning_color, 0.045); }
 .ht-moved { color: @blue_3; }  /* found elsewhere: neither fine nor wrong; not the accent colour, see above */
+.ht-folder { color: #b75fd0; }  /* what changed: blue for the name, these two for the folder and for both; they stand out in light and dark alike */
+.ht-both { color: #1c9f9f; }
 .ht-emblem { background: @window_bg_color; border-radius: 99px; padding: 3px; }
 .ht-badge { min-width: 34px; min-height: 34px; border-radius: 99px; background: alpha(currentColor, 0.14); }
 .ht-badge.ht-settled { color: @insensitive_fg_color; opacity: 0.55; }  /* nothing in it, and the check is over: further into the background */
@@ -357,6 +359,92 @@ class Row(GObject.Object):
         self.name, self.size, self.entry = name, size, entry
         self.status, self.found = "waiting", None
         self.moved = None  # the name it was found under elsewhere
+
+
+ALL = "all"
+
+
+class ListWindow(Adw.Window):
+    """Rows of a VerifyWindow in a list of its own, with a tab per kind and a search (Ctrl+F). `tabs`: (kind, colour class, icon); a dot
+    stands in for the icon, and without a class there is neither.
+    A subclass says which rows a kind holds (in_kind) and what the search reads (text_of), and puts its list in with show_view."""
+
+    def __init__(self, parent, kind, tabs, size, title=None):
+        super().__init__(title=title or parent.get_title(), default_width=size[0], default_height=size[1])  # on its own, not transient: only a window of its own has minimize and maximize
+        self.parent_window, self.kind = parent, kind
+        self.query, self.hits = "", []  # what the search looks for, in lower case; "" shows every file
+        self.filter = Gtk.CustomFilter.new(lambda row: self.in_kind(row) and self.matches(row))
+        self.shown = Gtk.FilterListModel(model=parent.store, filter=self.filter)
+        self.buttons, self.tab_labels, first = {}, {}, None
+        self.switch = Gtk.Box(css_classes=["linked"])
+        for key, color, icon in tabs:
+            button = Gtk.ToggleButton(group=first, active=key == kind)
+            first = first or button
+            content = Gtk.Box(spacing=6)
+            if color:
+                content.append(Gtk.Image(icon_name=icon, css_classes=[color]) if icon else Gtk.Label(label="●", css_classes=[color]))
+            self.tab_labels[key] = Gtk.Label()
+            content.append(self.tab_labels[key])
+            button.set_child(content)
+            button.connect("toggled", lambda b, key=key: b.get_active() and self.show_kind(key))
+            self.buttons[key] = button
+            self.switch.append(button)
+        self.entry = Gtk.SearchEntry(placeholder_text=_("Search files"), width_request=320)
+        self.entry.connect("search-changed", self._searched)
+        self.search = Gtk.SearchBar(child=self.entry)
+        self.search.connect_entry(self.entry)  # Escape closes the bar and empties it
+        keys = Gtk.ShortcutController()
+        keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("<Control>f"), action=Gtk.CallbackAction.new(self._find)))
+        keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("<Control>w"), action=Gtk.NamedAction.new("window.close")))
+        keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("Escape"), action=Gtk.CallbackAction.new(self._escape)))
+        self.add_controller(keys)
+        self.nothing = Gtk.Label(label=_("No files found"), can_target=False, visible=False, css_classes=["title-4", "dim-label"])
+        self.shown.connect("items-changed", lambda *a: self._show_nothing())
+
+    def show_view(self, view):
+        """Puts the list under the tabs; returns the page, for a footer."""
+        content = Gtk.Overlay(child=Gtk.ScrolledWindow(child=view))
+        content.add_overlay(self.nothing)
+        find = Gtk.ToggleButton(icon_name="edit-find-symbolic", tooltip_text=_("Search files"))
+        find.bind_property("active", self.search, "search-mode-enabled", GObject.BindingFlags.BIDIRECTIONAL)
+        header = Adw.HeaderBar(title_widget=self.switch)
+        header.pack_start(find)
+        page = Adw.ToolbarView(content=content)
+        page.add_top_bar(header)
+        page.add_top_bar(self.search)
+        self.set_content(page)
+        return page
+
+    def show_kind(self, kind):
+        self.kind = kind
+        self.buttons[kind].set_active(True)
+        self.filter.changed(Gtk.FilterChange.DIFFERENT)
+
+    def matches(self, row):
+        return not self.query or self.query in self.text_of(row).casefold()
+
+    def _find(self, *args):
+        self.search.set_search_mode(True)
+        self.entry.grab_focus()
+        return True
+
+    def _escape(self, *args):
+        """First the search, wherever the focus is, then the window."""
+        if self.search.get_search_mode():
+            self.search.set_search_mode(False)
+        else:
+            self.close()
+        return True
+
+    def _show_nothing(self):
+        self.nothing.set_visible(bool(self.query) and not self.shown.get_n_items())
+
+    def _searched(self, entry):
+        self.query = entry.get_text().strip().casefold()
+        self.hits = [row for row in self.parent_window.rows if self.matches(row)]  # kept: refresh runs many times a second during a check
+        self.filter.changed(Gtk.FilterChange.DIFFERENT)
+        self._show_nothing()
+        self.refresh()
 
 
 def size_text(row):

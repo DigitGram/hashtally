@@ -435,11 +435,11 @@ msgstr "状態"
 msgid "All"
 msgstr "すべて"
 
-#: src/ui_verify.py
+#: src/ui_common.py
 msgid "Search files"
 msgstr "ファイルを検索"
 
-#: src/ui_verify.py
+#: src/ui_common.py
 msgid "No files found"
 msgstr "ファイルが見つかりません"
 
@@ -951,6 +951,42 @@ msgstr[0] "更新後の {name} の項目数は {n} 件です。"
 msgid "{n} file with problems keeps its old checksum."
 msgid_plural "{n} files with problems keep their old checksums."
 msgstr[0] "問題のあるファイル {n} 件は、元のチェックサムのままです。"
+
+#: src/ui_moved.py
+msgid "Moved files"
+msgstr "移動されたファイル"
+
+#: src/ui_moved.py
+msgid "Name changed"
+msgstr "名前を変更"
+
+#: src/ui_moved.py
+msgid "Folder changed"
+msgstr "フォルダーを変更"
+
+#: src/ui_moved.py
+msgid "Name and folder changed"
+msgstr "名前とフォルダーを変更"
+
+#: src/ui_moved.py
+msgid "Name"
+msgstr "名前"
+
+#: src/ui_moved.py
+msgid "Folder"
+msgstr "フォルダー"
+
+#: src/ui_moved.py
+msgid "Both"
+msgstr "両方"
+
+#: src/ui_moved.py
+msgid "Before"
+msgstr "変更前"
+
+#: src/ui_moved.py
+msgid "Now"
+msgstr "現在"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py

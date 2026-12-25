@@ -1845,6 +1845,10 @@ def test_missing_files_are_found_under_another_name_or_in_another_folder():
         assert sum(read) == 3, read  # the file that kept its name comes first, and nothing is read after the last hit
 
 
+def test_an_entry_splits_into_folder_and_name():
+    assert core.split_name("./d\\\\x.txt") == ("d", "x.txt") and core.split_name("x") == ("", "x")
+
+
 def test_a_hash_file_follows_what_a_check_found():
     with tempfile.TemporaryDirectory() as tmp:
         for name, data in (("a", b"alpha"), ("moved", b"m"), ("gone", b"g"), ("changed", b"before")):

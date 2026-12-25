@@ -29,6 +29,7 @@ import ui_create  # noqa: E402
 import ui_gtk  # noqa: E402
 import ui_settings  # noqa: E402
 import ui_start  # noqa: E402
+import ui_moved  # noqa: E402
 import ui_verify  # noqa: E402
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
@@ -899,7 +900,13 @@ def moved_files_are_found_and_the_list_follows(app):
     seen += [busy, state()]
     window._open("moved")
     spin(0.2)
-    seen.append((window.detail.shown.get_n_items(), window.detail._file(window.rows[1])[0], window.detail.buttons["moved"].get_visible()))
+    moved = window.moved
+    seen.append((window.detail, moved.shown.get_n_items(), [label.get_label() for label in moved.tab_labels.values()], ui_moved.change(window.rows[1])[0]))
+    moved.entry.set_text("later/")
+    moved._searched(moved.entry)
+    seen.append(moved.shown.get_n_items())
+    moved.show_kind("name")
+    seen.append(moved.shown.get_n_items())
     window._ask_update()
     dialog = window.get_visible_dialog()
     seen.append((dialog.get_body(), [r.get_active() for r in switches(dialog)]))
@@ -908,13 +915,13 @@ def moved_files_are_found_and_the_list_follows(app):
     window._update({1: "later/new.txt"}, list(window.unlisted), {2})
     wait(lambda: not window.side)
     names = [e.name for e in core.parse(str(Path(window.tmp.name, "SUMS")))]
-    seen += [state(), names, [row.name for row in window.rows], Path(window.tmp.name, "SUMS").stat().st_mtime_ns == old]  # one file differs: the list keeps its date
+    seen += [state(), names, [row.name for row in window.rows], Path(window.tmp.name, "SUMS").stat().st_mtime_ns == old, window.moved]  # one file differs: the list keeps its date
     window.destroy()
     new = ["d/a.txt", "later/new.txt", "d/changed.txt", "d/extra.txt"]
     return seen == [({"ok": 1, "missing": 2, "bad": 1}, 0, True, True, False), (True, True, False, False),
-                    ({"ok": 1, "moved": 1, "missing": 1, "bad": 1}, 1, False, True, True), (1, "d/old.txt → later/new.txt", True),
+                    ({"ok": 1, "moved": 1, "missing": 1, "bad": 1}, 1, False, True, True), (None, 1, ["All 1", "Name 0", "Folder 0", "Both 1"], "both"), 1, 0,
                     ("SUMS will then have 5 entries. 1 file with problems keeps its old checksum.", [True, True, False]),
-                    ({"ok": 3, "bad": 1}, 0, False, False, False), new, new, True] or seen
+                    ({"ok": 3, "bad": 1}, 0, False, False, False), new, new, True, None] or seen
 
 
 def switches(widget):
