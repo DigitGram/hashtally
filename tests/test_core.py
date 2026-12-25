@@ -1863,6 +1863,29 @@ def test_an_older_version_put_in_place_is_a_change():
         assert plan.changed == 1 and core.parse(out)[0].digest == B, plan
 
 
+def test_a_file_edited_while_its_list_is_created_is_hashed_by_the_next_update():
+    with tempfile.TemporaryDirectory() as tmp:
+        a, b, out = Path(tmp, "a.txt"), Path(tmp, "b.txt"), os.path.join(tmp, "SHA256SUMS")
+        a.write_bytes(b"alpha")
+        b.write_bytes(b"beta")
+        real = core.hash_file
+
+        def edited(path, *args):
+            digest = real(path, *args)
+            if path == str(a):
+                time.sleep(0.05)  # the clock of the file system is coarse
+                a.write_bytes(b"edited")
+                time.sleep(0.05)
+            return digest
+        with mock.patch.object(core, "hash_file", edited):
+            core.write_hashfile([str(a), str(b)], tmp, "sha256", out)
+        assert [key for _f, key in core.plan_update([str(a), str(b)], tmp, out).todo] == ["a.txt"]
+        ahead = time.time_ns() + 120 * 10**9  # our clock is ahead of the one that dates the files
+        with mock.patch.object(core.time, "time_ns", lambda: ahead):
+            core.write_hashfile([str(a), str(b)], tmp, "sha256", out)
+        assert os.stat(out).st_mtime_ns < ahead - 60 * 10**9
+
+
 def test_a_hash_file_that_cannot_be_updated_is_not_offered():
     with tempfile.TemporaryDirectory() as tmp:
         Path(tmp, "a.txt").write_bytes(b"alpha")

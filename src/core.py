@@ -496,22 +496,28 @@ def refuse_sfv_names(algo, names):
                 raise OSError(f"{shown(name)}: " + _("An SFV file cannot hold this name. Please choose another algorithm."))
 
 
-def _store(algo, lines, out):
+def _store(algo, lines, out, stamp):
     """Write the hash file `out` from its lines (an SFV gets its header); a link at `out` is replaced, never written through:
-    a SHA256SUMS planted as a link to ~/.bashrc would cost that file."""
+    a SHA256SUMS planted as a link to ~/.bashrc would cost that file. `stamp`, its date, is from before the first file was read:
+    one that is edited from then on is newer than the list, so the next update hashes it.
+    The clock of a file server may be behind ours: then its own date counts, as it dates the files too."""
     if algo == "crc32":
         lines = ["; Created by HashTally", *lines]
     if os.path.islink(out):
         os.unlink(out)
     write_atomic(out, "\n".join(lines) + "\n")  # a failure never destroys an existing hash file
+    with contextlib.suppress(OSError):
+        stamp = min(stamp, os.stat(out).st_mtime_ns)
+        os.utime(out, ns=(stamp, stamp))
 
 
 def write_hashfile(files, base, algo, out, progress=None):
     """Write one line per file (paths relative to `base`); returns the number of files."""
     files = [f for f in files if os.path.abspath(f) != os.path.abspath(out)]
     refuse_sfv_names(algo, [os.path.relpath(f, base) for f in files])
+    stamp = time.time_ns()
     lines = [_line(algo, os.path.relpath(f, base), hash_file(f, [algo], progress)[algo]) for f in files]
-    _store(algo, lines, out)
+    _store(algo, lines, out, stamp)
     return len(files)
 
 
@@ -596,9 +602,7 @@ def write_update(plan, base, out, drop_gone, progress=None):
             kept.add(key)
     if not plan.todo and len(lines) == len(plan.entries):  # nothing to add, change or drop: the file stays as it is
         return len(lines)
-    _store(plan.algo, lines, out)
-    with contextlib.suppress(OSError):  # a file edited from the plan on is newer than the list and hashed next time
-        os.utime(out, ns=(plan.stamp, plan.stamp))
+    _store(plan.algo, lines, out, plan.stamp)
     return len(lines)
 
 
