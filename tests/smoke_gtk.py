@@ -503,10 +503,13 @@ def a_slow_folder_never_freezes_the_create_window(app):
             spin(1.2)
             stale = window.plan
             gone = ui_create.CreateWindow(app, [str(a)])
-            gone.close()
-            spin(1)  # its answer comes for a window that is no more
-        window.destroy()
-    return (opened, busy, offered, stale) == (True, False, True, None) or (opened, busy, offered, stale)
+            window.name.set_text("SHA256SUMS")
+            for closed in (gone, window):
+                closed.present()  # GTK does not close a window that was never shown
+                closed.close()
+            spin(1.2)  # the answers come for windows that are no more
+            late = gone.stack.get_visible_child_name(), window.plan
+    return (opened, busy, offered, stale, late) == (True, False, True, None, ("looking", None)) or (opened, busy, offered, stale, late)
 
 
 def many_checks_take_turns(app):
@@ -699,7 +702,7 @@ def start_window_offers_what_fits(app):
             (["verify", "create"], True, True)]
     ok = seen[:4] == fits and not any(alive for _rows, _back, alive in seen[4:]) and all_again and said and list(about.values()) == ["verify", "verify", "compare-files", "compare-files", "create", "compare-files"]
     return ok and tasks == [("create", "a.txt"), ("verify", "SHA256SUMS"), ("verify", "SHA256SUMS"), ("verify", "a.txt.sig"), ("create", os.path.basename(tmp)),
-                            ("create", "a.txt", "b.txt", "resums.txt")] or (seen, all_again, tasks, about)
+                            ("create", "a.txt", "b.txt", "resums.txt")] or (seen, all_again, tasks, said, about)
 
 
 def start_window_asks_for_two_files_to_compare(app):
