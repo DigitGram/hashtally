@@ -187,12 +187,8 @@ class CompareFilesWindow(BaseWindow):
 
     def _fit(self):
         """Taller when the hashes are shown, so they are not hidden behind a scrollbar; back to the old height when folded."""
-        width = self.get_default_size()[0]
-        want = self.get_content().measure(Gtk.Orientation.VERTICAL, width)[1] + 16
-        monitor = self.get_surface() and self.get_display().get_monitor_at_surface(self.get_surface())
-        limit = int(monitor.get_geometry().height * 0.85) if monitor else 900
         expanded = hasattr(self, "hashes") and self.hashes.get_expanded()
-        self.set_default_size(width, max(self.resting, min(want, limit)) if expanded else self.resting)
+        self.set_default_size(self.get_default_size()[0], max(self.resting, self.page_height(16)) if expanded else self.resting)
         return GLib.SOURCE_REMOVE
 
     def _compared(self, result, error):

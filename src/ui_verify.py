@@ -276,14 +276,14 @@ class SignedFileWindow(BaseWindow):
         if not os.path.isfile(target):
             self.job = False  # not None: this window is no "No checksums found" page that verify_windows may merge
             self.show_page("error", status_page("dialog-warning-symbolic", _("The signed file is missing"), name))
-            self._fit_height()
+            self.grow()
             return
         self.hero = Hero()
         self.hero.ring.show([("accent", 0.25)], "")
         self.hero.set(_("Checking signature …"), core.shown(name))
         self.group = group()
         self.page, scrolled = column_page(self.hero, self.group)
-        scrolled.set_propagate_natural_height(True)  # so _fit_height can ask the page how tall it is
+        scrolled.set_propagate_natural_height(True)  # so grow can ask the page how tall it is
         self.show_page("result", scrolled)
         self._check()
 
@@ -305,10 +305,7 @@ class SignedFileWindow(BaseWindow):
             self.group.remove(self.sig_row)
         self.sig_row = signature_row(sig, self._copy, self._check, _("Invalid signature: do not trust this file"))
         self.group.add(self.sig_row)
-        self._fit_height()
-
-    def _fit_height(self):
-        VerifyWindow._fit_height(self)  # the same rule: as tall as the page, never smaller
+        self.grow()
 
 
 class VerifyWindow(BaseWindow):
@@ -332,11 +329,11 @@ class VerifyWindow(BaseWindow):
             entries = core.parse(hashfile, self.raw)
         except OSError as exc:
             self.show_page("error", status_page("dialog-error-symbolic", _("Cannot read file"), str(exc)))
-            self._fit_height()  # the window starts small for the check: this page needs its own height
+            self.grow()  # the window starts small for the check: this page needs its own height
             return
         if not entries:
             self.show_page("error", status_page("dialog-warning-symbolic", _("No checksums found"), name))
-            self._fit_height()
+            self.grow()
             return
 
         self.entries, self.unlisted = entries, []  # the unlisted files are looked for once, after a complete check
@@ -355,7 +352,7 @@ class VerifyWindow(BaseWindow):
         self.cancel_btn = Gtk.Button(label=_("Cancel"))
         self.cancel_btn.connect("clicked", self.cancel)
         self.header.pack_start(self.cancel_btn)
-        self._fit_height(start=True)
+        self.grow(self.RESERVE)
         self.job = Job(self.total, self._work, self._progressed, self._ended)
         GLib.timeout_add(30, self._pump)
         if self.signature_args:  # gpg runs alongside the hashing
@@ -391,23 +388,12 @@ class VerifyWindow(BaseWindow):
                                     css_classes=["pill"], sensitive=False)  # always there, so no room stands empty: grey until something failed; in the middle of any room that is left
         self.retry_btn.connect("clicked", lambda b: self._retry())
         self.page, scrolled = column_page(self.hero, self.signature_group, self.current_group, self.files_group, self.retry_btn)
-        scrolled.set_propagate_natural_height(True)  # so _fit_height can ask the page how tall it is
+        scrolled.set_propagate_natural_height(True)  # so grow can ask the page how tall it is
         self.page.set_vexpand(True)
         self.page.get_parent().set_vexpand(True)  # the clamp: the page fills a window that is taller than it needs
         self.show_page("result", scrolled)
         self._progressed(0)
         self._show_counts()
-
-    def _fit_height(self, start=False):
-        """As tall as the page: at the start, with a reserve; at the end of the check only taller,
-        for a result that needs more room (a bad signature has a long note). A window keeps its place on screen while
-        it keeps its size, so it is never made smaller, and nothing is ever cut off."""
-        if self.is_maximized():
-            return
-        monitor = self.get_surface() and self.get_display().get_monitor_at_surface(self.get_surface())
-        limit = int(monitor.get_geometry().height * 0.85) if monitor else 900
-        height = self.get_content().measure(Gtk.Orientation.VERTICAL, self.get_default_size()[0])[1] + (self.RESERVE if start else 0)
-        self.set_default_size(self.get_default_size()[0], min(max(height, self.get_default_size()[1]), limit))
 
     def _on_close(self, *args):
         if self.detail:
@@ -595,4 +581,4 @@ class VerifyWindow(BaseWindow):
             details = [" · ".join((core.human_size(sum(r.size or 0 for r in self.rows)), fmt_duration(self.spent)))]  # the counts are in the lines below
         self.hero.ring.show(parts, figure, icon, plain=distrusted, emblem=emblem)
         self.hero.set(title, "\n".join(lines + details))
-        self._fit_height()
+        self.grow()

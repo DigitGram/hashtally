@@ -78,23 +78,12 @@ class CreateWindow(BaseWindow):
     def _fit_height(self):
         """As tall as the options page needs in its worst case, with the warning that a file is replaced: the window
         keeps its size, so nothing is cut off then and no room stands empty otherwise. A little over for a long path.
-        The rows for adding to an existing hash file are not in that case: they make the window taller when they show (_grow)."""
-        monitor = self.get_surface() and self.get_display().get_monitor_at_surface(self.get_surface())
-        limit = int(monitor.get_geometry().height * 0.85) if monitor else 900
+        The rows for adding to an existing hash file are not in that case: they make the window taller when they show (grow)."""
         shown = self.location.get_subtitle()
         self.location.set_subtitle(short_path(self.base) + "\n" + _("⚠ File exists and will be overwritten"))
-        height = self.get_content().measure(Gtk.Orientation.VERTICAL, self.get_default_size()[0])[1] + 16
+        height = self.page_height(16)
         self.location.set_subtitle(shown)
-        self.set_default_size(self.get_default_size()[0], min(height, limit))
-
-    def _grow(self):
-        """Taller, never smaller, for the rows that add to an existing hash file."""
-        height = self.get_content().measure(Gtk.Orientation.VERTICAL, self.get_default_size()[0])[1] + 16
-        monitor = self.get_surface() and self.get_display().get_monitor_at_surface(self.get_surface())
-        limit = int(monitor.get_geometry().height * 0.85) if monitor else 900
-        width, current = self.get_default_size()
-        self.set_default_size(width, max(current, min(height, limit)))
-        return GLib.SOURCE_REMOVE
+        self.set_default_size(self.get_default_size()[0], height)
 
     def _algo(self):
         return next(key for key, button in self.algo_buttons.items() if button.get_active())
@@ -141,7 +130,7 @@ class CreateWindow(BaseWindow):
         self.choice.set_sensitive(not updating)
         self.syncing = False
         if self.plan:
-            GLib.idle_add(self._grow)  # once the rows have their text
+            GLib.idle_add(self.grow, 16)  # once the rows have their text
         self.start_btn.set_label(_("Update") if updating else _("Create"))
         self.location.set_subtitle(short_path(self.base) + ("\n" + _("⚠ File exists and will be overwritten") if exists and not updating else ""))
         self.start_btn.set_sensitive(bool(self.files) and name not in ("", ".", "..") and "/" not in name)

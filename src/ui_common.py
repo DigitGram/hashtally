@@ -713,6 +713,19 @@ class BaseWindow(Adw.ApplicationWindow):
         self.stack.add_named(widget, name)
         self.stack.set_visible_child_name(name)
 
+    def page_height(self, extra=0):
+        """The height the content asks for at this width plus `extra`, at most 85 % of the screen."""
+        monitor = self.get_surface() and self.get_display().get_monitor_at_surface(self.get_surface())
+        limit = int(monitor.get_geometry().height * 0.85) if monitor else 900
+        return min(self.get_content().measure(Gtk.Orientation.VERTICAL, self.get_default_size()[0])[1] + extra, limit)
+
+    def grow(self, extra=0):
+        """As tall as the page needs, never smaller: a window keeps its place on screen while it keeps its size."""
+        width, height = self.get_default_size()
+        if not self.is_maximized():
+            self.set_default_size(width, max(height, self.page_height(extra)))
+        return GLib.SOURCE_REMOVE
+
     def toast(self, text):
         self.toasts.add_toast(Adw.Toast(title=text, use_markup=False))  # an error text may hold a path with "&"
 
