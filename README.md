@@ -195,6 +195,9 @@ hashtally                                  # the start window: drop files or cho
 hashtally --settings                       # always the window
 ```
 
+Without a display (cron, SSH) it always answers as text. A script that runs on your desktop gets the window, unless its output goes to a
+terminal or you pass `--strict`.
+
 Exit code: 0 all fine, 1 a mismatch, an error or a forged signature (with `--strict` also a missing file), 2 the command could not run. See `hashtally --help` for all options.
 
 ### Signature check

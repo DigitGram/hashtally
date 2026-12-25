@@ -19,6 +19,7 @@ Shared parts are in ui_common.py, one window per ui_*.py module.
 The logic itself (parsing, hashing, settings) lives in core.py; this file only shows it.
 """
 import os
+import sys
 
 import gi
 
@@ -119,6 +120,8 @@ def open_task(app, mode, paths):
 
 def run(mode, paths):
     """Open the window(s) for `mode` and enter the GTK main loop."""
+    if not Gdk.Display.get_default():  # GTK would fail with a page of messages, and the exit code would still be 0
+        sys.exit(_("HashTally cannot open a window here, as there is no display."))
     GLib.set_prgname(APP_ID)  # window class = app id, so the shell finds our .desktop file and icon
     GLib.set_application_name("HashTally")
     app = Adw.Application(application_id=APP_ID, flags=Gio.ApplicationFlags.NON_UNIQUE)

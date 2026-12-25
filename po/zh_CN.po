@@ -77,6 +77,10 @@ msgid "HashTally needs GTK 4 with libadwaita 1.5 or newer (python3-gi, gir1.2-ad
 msgstr "HashTally 需要 GTK 4 和 libadwaita 1.5 或更高版本（python3-gi、gir1.2-adw-1）。"
 
 #: src/ui_gtk.py
+msgid "HashTally cannot open a window here, as there is no display."
+msgstr "此处没有显示器，HashTally 无法打开窗口。"
+
+#: src/ui_gtk.py
 msgid "About HashTally"
 msgstr "关于 HashTally"
 

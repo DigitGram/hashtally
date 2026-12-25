@@ -6,8 +6,8 @@
 
 Entry point and command line. Nautilus scripts and double-clicks both end up here:
   hashtally.py [--verify|--create|--compare|--compare-files|--settings] FILE...
-The mode decides which window ui_gtk.py opens; core.py does the actual work. Started from a terminal (stdout is one),
-the answer is text instead (cli.py), unless --gui asks for the window.
+The mode decides which window ui_gtk.py opens; core.py does the actual work. Started from a terminal (stdout is one) or
+without a display (cron, ssh), the answer is text instead (cli.py), unless --gui asks for the window.
 """
 import argparse
 import os
@@ -57,7 +57,8 @@ def main():
 
     paths = [os.path.abspath(f) for f in args.files]
     mode = args.mode or ("verify" if paths else "start")
-    if mode not in ("start", "settings") and not args.gui and (args.strict or sys.stdout.isatty()):  # Nautilus scripts and launchers have no terminal: they get the window
+    display = os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
+    if mode not in ("start", "settings") and not args.gui and (args.strict or sys.stdout.isatty() or not display):  # Nautilus scripts and launchers have a display but no terminal: they get the window
         import cli
         sys.exit({"verify": lambda: cli.verify(paths, args.quiet, args.strict), "compare": lambda: cli.compare(args.files, args.quiet),
                   "compare-files": lambda: cli.compare_two(args.files, args.quiet),

@@ -1535,15 +1535,19 @@ class TtyOut(io.StringIO):
         return True
 
 
-def run_main(argv, tty):
+def run_main(argv, tty, display=True):
     """(exit code, stdout) of hashtally.main() started with `argv`; stdout is a terminal or not. ui_gtk is replaced by a
     stand-in that records what the window would have been asked to open, so no window ever opens."""
     opened = []
     window = types.ModuleType("ui_gtk")
     window.run = lambda mode, paths: opened.append((mode, paths))
+    display = {} if display is False else {"DISPLAY": ":99"}
     out = TtyOut() if tty else io.StringIO()
     with settings_sandbox(), mock.patch.object(sys, "argv", ["hashtally", *argv]), mock.patch.object(sys, "stdout", out), \
-            contextlib.redirect_stderr(io.StringIO()), mock.patch.dict(sys.modules, {"ui_gtk": window}):
+            contextlib.redirect_stderr(io.StringIO()), mock.patch.dict(sys.modules, {"ui_gtk": window}), environment():
+        os.environ.pop("DISPLAY", None)
+        os.environ.pop("WAYLAND_DISPLAY", None)
+        os.environ.update(display)
         core.CONFIG_FILE.parent.mkdir(parents=True)
         core.CONFIG_FILE.write_text('{"language": "en"}')  # main() reads the language from the settings: not the test machine's
         try:
@@ -1561,6 +1565,24 @@ def test_a_terminal_gets_text_and_the_file_manager_gets_the_window():
         assert code == 0 and "SUCCESS" in out and opened == [], (code, out)
         code, out, opened = run_main([sums], tty=False)  # Nautilus scripts and launchers: no terminal
         assert code is None and out == "" and opened == [("verify", [sums])], (code, out, opened)
+
+
+def program(*argv, **env):
+    """The command line that starts HashTally as a process of its own, and its environment: no display, no terminal."""
+    env = {**{k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}, "LANGUAGE": "en", "PYTHONDONTWRITEBYTECODE": "1",
+           "XDG_RUNTIME_DIR": "/nonexistent", **env}  # GTK would find the Wayland socket of the real desktop there
+    return {"args": [sys.executable, "-u", str(SRC / "hashtally.py"), *map(str, argv)], "env": env, "stdout": subprocess.PIPE, "stderr": subprocess.PIPE}
+
+
+def test_without_a_display_the_answer_is_text_and_the_exit_code_tells():
+    with tempfile.TemporaryDirectory() as tmp:
+        sums = cli_folder(tmp)
+        assert run_main([sums], tty=False, display=False)[0] == cli.OK
+        Path(tmp, "a.txt").write_bytes(b"changed")
+        code, out, opened = run_main([sums], tty=False, display=False)
+        assert code == cli.FAILED and "MISMATCH" in out and opened == [], (code, out, opened)
+        done = subprocess.run(**program("--gui", sums, HOME=tmp, XDG_CONFIG_HOME=tmp, XDG_RUNTIME_DIR=tmp), timeout=30)
+        assert done.returncode == 1 and done.stderr.count(b"\n") == 1, done  # one sentence, not a page of GTK messages
 
 
 def test_gui_asks_for_the_window_even_in_a_terminal_and_settings_always_is_one():

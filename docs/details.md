@@ -76,6 +76,7 @@ hashtally --verify ubuntu.iso.sha256       # one line per file, then the GPG ver
 
 `--verify --strict` treats a missing file as a failure (exit code 1), which is what you want for a backup; without it a list may name files you did
 not download. It always answers as text, even without a terminal, so a script or a timer can use the exit code.
+Without a display every command answers as text.
 
 ## Signature check
 
