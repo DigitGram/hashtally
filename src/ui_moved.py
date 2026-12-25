@@ -39,10 +39,7 @@ class MovedWindow(ListWindow):
     def __init__(self, parent):
         tabs = [(ALL, None, None), *((kind, color, icon) for kind, _heading, color, icon in CHANGES.values())]
         super().__init__(parent, ALL, tabs, (680, 520), title=_("Moved files"))
-        factory = Gtk.SignalListItemFactory()
-        factory.connect("setup", self._setup)
-        factory.connect("bind", self._bind)
-        self.show_view(Gtk.ListView(model=Gtk.NoSelection(model=self.shown), factory=factory, show_separators=True))
+        self.show_view(Gtk.ListView(model=Gtk.NoSelection(model=self.shown), factory=self.factory(self._setup, self._bind), show_separators=True))
         self.refresh()
 
     def in_kind(self, row):
@@ -56,7 +53,7 @@ class MovedWindow(ListWindow):
         for key, label in ((ALL, _("All")), ("name", _("Name")), ("folder", _("Folder")), ("both", _("Both"))):
             self.tab_labels[key].set_label(f"{label} {counts.total() if key == ALL else counts[key]}")
 
-    def _setup(self, _factory, item):
+    def _setup(self, item):
         card = Gtk.Box(spacing=14, margin_top=12, margin_bottom=12, margin_start=14, margin_end=14)
         card.icon = badge("folder-symbolic", "ht-moved")
         card.icon.set_valign(Gtk.Align.START)
@@ -76,7 +73,7 @@ class MovedWindow(ListWindow):
         item.set_child(card)
         item.set_activatable(False)
 
-    def _bind(self, _factory, item):
+    def _bind(self, item):
         card, row = item.get_child(), item.get_item()
         if not row.moved:  # the list was just updated: this line is about to go
             return

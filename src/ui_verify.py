@@ -100,9 +100,7 @@ class DetailWindow(ListWindow):
                               show_row_separators=True, css_classes=["data-table", "ht-table"])
         for title, bind, width in ((_("Status"), self._status, self._status_width()), (_("File"), self._file, 200), (_("Size"), self._size, 90),
                                    (_("Algorithm"), self._algo, 100), (_("Expected hash"), self._expected, 200), (_("Found hash"), self._found, 200)):
-            factory = Gtk.SignalListItemFactory()
-            factory.connect("setup", self._setup)
-            factory.connect("bind", lambda f, item, bind=bind: self._bound(item, bind))
+            factory = self.factory(self._setup, lambda item, bind=bind: self._bound(item, bind))
             view.append_column(Gtk.ColumnViewColumn(title=title, factory=factory, fixed_width=width, expand=title == _("File"), resizable=True))
         page = self.show_view(view)
         self.signature, self.summary = Gtk.Box(spacing=8, hexpand=True, margin_end=24), Gtk.Box(spacing=6)
@@ -158,7 +156,7 @@ class DetailWindow(ListWindow):
                 box.append(widget)
 
     # -- the cells
-    def _setup(self, _factory, item):
+    def _setup(self, item):
         label = Gtk.Label(xalign=0, hexpand=True, margin_start=10, margin_end=10, margin_top=9, margin_bottom=9, ellipsize=Pango.EllipsizeMode.END)
         click = Gtk.GestureClick(button=3)  # a right click: copy, show in folder
         click.connect("pressed", lambda g, n, x, y: self._menu(label, label.row))

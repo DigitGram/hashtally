@@ -400,6 +400,31 @@ class ListWindow(Adw.Window):
         self.add_controller(keys)
         self.nothing = Gtk.Label(label=_("No files found"), can_target=False, visible=False, css_classes=["title-4", "dim-label"])
         self.shown.connect("items-changed", lambda *a: self._show_nothing())
+        self.cells = {}  # row -> {list item: bind} of what is on the screen
+        watch = parent.store.connect("items-changed", self._rows_changed)
+        self.connect("close-request", lambda w: parent.store.disconnect(watch))
+
+    def factory(self, setup, bind):
+        """A list item factory that also draws a row again when it changes: GTK does not, as it is still the same object."""
+        def bound(_factory, item):
+            self.cells.setdefault(item.get_item(), {})[item] = bind
+            bind(item)
+
+        def unbound(_factory, item):
+            items = self.cells.get(item.get_item(), {})
+            items.pop(item, None)
+            if not items:
+                self.cells.pop(item.get_item(), None)
+        factory = Gtk.SignalListItemFactory()
+        factory.connect("setup", lambda f, item: setup(item))
+        factory.connect("bind", bound)
+        factory.connect("unbind", unbound)
+        return factory
+
+    def _rows_changed(self, store, position, removed, added):
+        if removed == added == 1:
+            for item, bind in list(self.cells.get(store[position], {}).items()):
+                bind(item)
 
     def show_view(self, view):
         """Puts the list under the tabs; returns the page, for a footer."""
