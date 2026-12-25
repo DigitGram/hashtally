@@ -144,7 +144,11 @@ def _verify_signed(sigfile, quiet, strict):
     target = _signed(sigfile)
     if not os.path.isfile(target):
         return _fail(_("The signed file is missing") + f": {target}")
-    if core.parse(target):
+    try:
+        listed = core.parse(target)
+    except OSError as exc:
+        return _fail(_("Cannot read file") + f": {exc}")
+    if listed:
         return _verify_one(target, quiet, strict)
     _line(f"{os.path.basename(sigfile)}  ·  {os.path.basename(target)}", INFO)
     sig = core.verify_signature([sigfile, target])

@@ -1450,6 +1450,21 @@ def test_cli_create_survives_a_list_it_cannot_show():
         assert code == cli.OK and "SUCCESS" in out, (code, out)
 
 
+def test_cli_signed_file_that_cannot_be_read_is_an_error_message():
+    with tempfile.TemporaryDirectory() as tmp:
+        Path(tmp, "i.sh").write_text("x")
+        Path(tmp, "i.sh.asc").write_text("x")
+        real = core.read_hashfile
+
+        def read(path):  # root may read anything, so fake it
+            if str(path).endswith("i.sh"):
+                raise PermissionError(13, "Permission denied")
+            return real(path)
+        with mock.patch.object(core, "read_hashfile", read):
+            code, _out, err = run_cli(cli.verify, [str(Path(tmp, "i.sh.asc"))])
+        assert code == cli.USAGE and "Permission denied" in err, (code, err)
+
+
 def test_cli_create_without_files_or_with_a_missing_one_exits_with_two():
     with tempfile.TemporaryDirectory() as tmp:
         assert run_cli(cli.create, [], "sha256", None, False)[0] == cli.USAGE
