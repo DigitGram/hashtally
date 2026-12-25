@@ -287,9 +287,9 @@ def create(paths, algo, out, force, quiet=False, update=False, prune=False):
         progress.clear()
         return _fail(str(exc))
     progress.clear()
-    if not quiet and not plan:
-        width = min(max(len(core.shown(e.name)) for e in core.parse(out)), 44)
-        for entry in core.parse(out):
+    if entries := [] if quiet or plan else core.parse(out):
+        width = min(max(len(core.shown(e.name)) for e in entries), 44)
+        for entry in entries:
             digest = entry.digest if len(entry.digest) <= 24 else f"{entry.digest[:10]}…{entry.digest[-10:]}"
             _line(f"{_cut(core.shown(entry.name), width).ljust(width)}  {digest}", TICK)
         print()

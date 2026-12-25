@@ -149,6 +149,16 @@ def test_parse_ignores_files_too_big_to_be_hash_files():
         assert core.parse(path) == []
 
 
+def test_the_list_of_a_big_backup_can_be_read_again():
+    """100,000 files with SHA-512 make more than 16 MiB; a picture picked by mistake is not read to its end."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp, "backup.sha512")
+        path.write_text("".join(f"{'a' * 128}  folder/a fairly normal name of a photo {n:06d}.jpg\n" for n in range(100_000)))
+        assert path.stat().st_size > 16 << 20 and len(core.parse(path)) == 100_000
+        Path(tmp, "photo").write_bytes(b"\xff\xd8\0" + f"\n{A}  a.txt\n".encode())
+        assert core.read_hashfile(Path(tmp, "photo")) == b""
+
+
 def test_parse_does_not_block_on_a_pipe():
     import signal
     with tempfile.TemporaryDirectory() as tmp:
@@ -1401,6 +1411,13 @@ def test_cli_create_takes_the_algorithm_and_the_output_name_and_keeps_names_rela
         assert [e.algo for e in entries] == ["md5"] and entries[0].digest == hashlib.md5(b"alpha").hexdigest()
         assert [e.name for e in entries] == ["../sub/a.txt"]  # relative to where the hash file lies
         assert run_cli(cli.verify, [str(out_file)])[0] == cli.OK
+
+
+def test_cli_create_survives_a_list_it_cannot_show():
+    with tempfile.TemporaryDirectory() as tmp, mock.patch.object(core, "MAX_HASHFILE", 10):
+        Path(tmp, "a.txt").write_bytes(b"alpha")
+        code, out, _err = run_cli(cli.create, [str(Path(tmp, "a.txt"))], "sha256", None, False)
+        assert code == cli.OK and "SUCCESS" in out, (code, out)
 
 
 def test_cli_create_without_files_or_with_a_missing_one_exits_with_two():

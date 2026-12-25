@@ -128,7 +128,7 @@ _GNU = re.compile(r"^\\?([0-9a-f]{32,128}) [ *](.+)$", re.I)                    
 _BARE = re.compile(r"^[0-9a-f]{32,128}$", re.I)                                           # hash only
 _CRC = re.compile(r"[0-9a-f]{8}", re.I)  # SFV "file crc32": split with rsplit, a regex over the whole line is quadratic
 _PGP_HEADER = "-----BEGIN PGP SIGNED MESSAGE-----"
-MAX_HASHFILE = 16 << 20  # bytes; a SHA256SUMS for a whole distribution is far below this
+MAX_HASHFILE = 256 << 20  # bytes; a list of a million files in long folders with SHA-512 is still below this
 
 
 def _signed_lines(lines):
@@ -187,7 +187,9 @@ def read_hashfile(path):
     # missing file still raises; a pipe or device reports size 0 and would block forever.
     if os.path.getsize(path) > MAX_HASHFILE or not os.path.isfile(path):
         return b""
-    return Path(path).read_bytes()
+    with open(path, "rb") as f:
+        start = f.read(4096)
+        return b"" if b"\0" in start else start + f.read()  # a zero byte: a picture or a program, not worth reading on
 
 
 def parse(path, raw=None):
