@@ -442,6 +442,7 @@ class VerifyWindow(BaseWindow):
 
     def _check_files(self, job):
         for pos, i in enumerate(self.queue):
+            job.progress(0)  # a file that is missing is not read: without this, Cancel would wait for the next one that is there
             self.index = pos
             row = self.rows[i]
             row.status, row.found = core.check(self.base, row.entry, job.progress)
