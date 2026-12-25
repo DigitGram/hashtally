@@ -8,6 +8,7 @@ Run on a desktop, without opening windows on it and without touching its portals
       GTK_USE_PORTAL=0 /usr/bin/python3 tests/smoke_gtk.py
 (needs python3-gi, python3-gi-cairo, gir1.2-adw-1; CI runs the same file in a clean runner with `xvfb-run -a dbus-run-session`)"""
 import hashlib
+import http.client
 import os
 import sys
 import tempfile
@@ -534,6 +535,15 @@ def many_checks_take_turns(app):
     return (waiting, done, max(most), outcomes) == (True, True, 2, ["cancelled"] + ["done"] * 4) or (waiting, done, max(most), outcomes)
 
 
+def a_failed_update_check_gives_the_button_back(app):
+    window = ui_settings.SettingsWindow(app)
+    with mock.patch.object(core, "newer_release", side_effect=http.client.BadStatusLine("odd")):
+        window.check_update(window.update_button)
+        back = wait(window.update_button.get_sensitive, 2)
+    window.destroy()
+    return back or "the button stays grey"
+
+
 def unwritable_folder_stops_before_hashing(app):
     """A folder that cannot be written says so at the click on Create, and the options stay to choose another one."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -835,7 +845,7 @@ def main():
             failures.append("a user ID can wrap into a line of its own, such as a fake fingerprint line")
         for check in (counts_open_their_files, search_filters_the_files, detail_window_opens_again_after_closing, failed_files_are_checked_again, user_ids_split_and_keys_need_a_full_fingerprint, fingerprint_is_copied_without_spaces, import_asks_twice_and_only_then_fetches, empty_lines_stay_grey, gpg_is_awaited_aloud, paths_read_as_in_files, copy_leaves_blocks_out, own_hash_copied_by_hand_is_no_match,
                       names_that_are_no_utf8_open, thousands_never_freeze, none_found_is_the_problem, signature_comes_first,
-                      bad_signature_takes_over, size_is_fixed, missing_files_show_in_the_ring, unchecked_signature_marks_the_green_ring, ring_parts_fit, compare_shows_the_verdict, a_date_on_the_clipboard_is_no_hash, a_slow_folder_never_freezes_the_create_window, many_checks_take_turns, autofill_says_where_it_came_from,
+                      bad_signature_takes_over, size_is_fixed, missing_files_show_in_the_ring, unchecked_signature_marks_the_green_ring, ring_parts_fit, compare_shows_the_verdict, a_date_on_the_clipboard_is_no_hash, a_slow_folder_never_freezes_the_create_window, many_checks_take_turns, a_failed_update_check_gives_the_button_back, autofill_says_where_it_came_from,
                       unwritable_folder_stops_before_hashing, a_name_an_sfv_cannot_hold_keeps_the_options, start_window_offers_what_fits, start_window_asks_for_two_files_to_compare, every_mode_opens_its_window, a_window_without_checksums_closes, files_without_checksums_share_one_window, create_window_fits_its_page, question_fits_a_fresh_window, settings_tabs_fit_in_every_language, two_files_are_compared, speed_test_opens_its_window, unlisted_files_get_a_line_that_is_no_verdict, an_existing_hash_file_is_added_to, about_dialog_fills):
             if (result := check(app)) is not True:
                 failures.append(f"{check.__name__}: {result}")

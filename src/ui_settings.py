@@ -170,7 +170,7 @@ class SettingsWindow(BaseWindow):
         def work():
             try:
                 found, error = core.newer_release(), None
-            except (OSError, ValueError, KeyError) as e:
+            except Exception as e:  # noqa: BLE001 - offline, a proxy's odd answer, ...: whatever it is, the button must come back
                 found, error = None, e
             GLib.idle_add(self.show_update, found, error)
         threading.Thread(target=work, daemon=True).start()
