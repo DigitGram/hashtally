@@ -13,7 +13,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 import core
 from i18n import _, _n
-from ui_common import BaseWindow, column_page, Hero
+from ui_common import BaseWindow, column_page, Hero, soon
 
 TASKS = {"verify": "security-high-symbolic", "create": "document-new-symbolic", "compare": "edit-find-symbolic", "compare-files": "view-dual-symbolic"}
 
@@ -51,6 +51,7 @@ class StartWindow(BaseWindow):
         super().__init__(app, "HashTally", size=(460, -1))  # as tall as the page
         self.set_title("HashTally")
         self.open_task, self.paths, self.sums = open_task, [], []
+        self.dropped = None  # the last files dropped: only the answer about those matters
         self.back = Gtk.Button(icon_name="go-previous-symbolic", tooltip_text=_("Back"), visible=False)
         self.back.connect("clicked", lambda b: self._show([]))
         self.header.pack_start(self.back)
@@ -106,18 +107,26 @@ class StartWindow(BaseWindow):
         return []
 
     def _dropped(self, files):
-        if not (paths := self._local(files)):
-            return False
-        try:
-            tasks, self.sums = fitting(paths)
-        except OSError:  # a hash file that we may not read
+        if paths := self._local(files):
+            self.dropped = paths
+            soon(lambda: fitting(paths), lambda found, error: self._fits(paths, found, error))
+            if self.dropped:  # a big hash file takes a while to read
+                self.hero.set(_("Reading hash file …"))
+        return bool(paths)
+
+    def _fits(self, paths, found, error):
+        if paths is not self.dropped or not self.get_application():  # other files were dropped or the window closed meanwhile
+            return
+        self.dropped = None
+        if error:  # a hash file that we may not read
+            self._show([])
             self.toast(_("Cannot read file"))
-            return False
+            return
+        tasks, self.sums = found
         if len(tasks) == 1:
             GLib.idle_add(self._open, tasks[0], paths)  # not in here: the window must not close inside its own drop signal
         else:
             self._show(paths, tasks)
-        return True
 
     def _run(self, task):
         if not self.paths or task == "compare-files" and len(self.paths) == 1:

@@ -108,6 +108,10 @@ msgstr "Obliczanie skrótów …"
 msgid "Looking for files …"
 msgstr "Wyszukiwanie plików …"
 
+#: src/ui_gtk.py src/ui_start.py
+msgid "Reading hash file …"
+msgstr "Odczytywanie pliku skrótów …"
+
 #: src/ui_gtk.py
 msgid "Cancel"
 msgstr "Anuluj"

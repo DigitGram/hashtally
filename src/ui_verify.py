@@ -37,6 +37,16 @@ TINTS = {"bad": "error", "unknown": "error", "error": "error", "missing": "warni
 CHECKS = threading.BoundedSemaphore(2)  # how many windows read at once: more would only make a hard disk jump between their files
 
 
+def read_list(path):
+    """(bytes, rows, error) of a hash file, for a VerifyWindow. Read once: the list and gpg see the same bytes, even if the file changes.
+    A list of 100,000 files takes seconds, so this runs beside the UI thread where it can."""
+    try:
+        raw, base = core.read_hashfile(path), os.path.dirname(path)
+        return raw, [Row(e.name, core.file_size(p) if (p := core.resolve(base, e.name)) else None, e) for e in core.parse(path, raw)], None
+    except OSError as exc:
+        return b"", [], exc
+
+
 class KindRow(Adw.ActionRow):
     """One line of the overview: badge, title, how many, and an arrow once there is something to open."""
 
@@ -323,25 +333,20 @@ class VerifyWindow(BaseWindow):
     WIDTH = 520
     RESERVE = 60  # room for the results that need more than the page at the start: a bad signature's long note, a longer language
 
-    def __init__(self, app, hashfile):
+    def __init__(self, app, hashfile, found=None):
+        """`found`: what read_list says about the file, if it was asked already."""
         name = os.path.basename(hashfile)
         super().__init__(app, name, size=(self.WIDTH, 200))
         self.base, self.hashfile = os.path.dirname(hashfile), hashfile
-        self.detail = None  # before the pages that end here: _on_close asks for it
-        try:
-            self.raw = core.read_hashfile(hashfile)  # read once: the list and gpg see the same bytes, even if the file changes
-            entries = core.parse(hashfile, self.raw)
-        except OSError as exc:
-            self.show_page("error", status_page("dialog-error-symbolic", _("Cannot read file"), str(exc)))
+        self.detail = None  # before the page that ends here: _on_close asks for it
+        self.raw, self.rows, error = found or read_list(hashfile)
+        if not self.rows:
+            self.show_page("error", status_page("dialog-error-symbolic", _("Cannot read file"), str(error)) if error
+                           else status_page("dialog-warning-symbolic", _("No checksums found"), name))
             self.grow()  # the window starts small for the check: this page needs its own height
             return
-        if not entries:
-            self.show_page("error", status_page("dialog-warning-symbolic", _("No checksums found"), name))
-            self.grow()
-            return
 
-        self.entries, self.unlisted = entries, []  # the unlisted files are looked for once, after a complete check
-        self.rows = [Row(e.name, core.file_size(p) if (p := core.resolve(self.base, e.name)) else None, e) for e in entries]
+        self.entries, self.unlisted = [row.entry for row in self.rows], []  # the unlisted files are looked for once, after a complete check
         self.counts = dict.fromkeys(("ok", "missing", *PROBLEMS), 0)
         self.store = Gio.ListStore(item_type=Row)  # every file, for the DetailWindow
         self.store.splice(0, 0, self.rows)

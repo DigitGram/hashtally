@@ -31,8 +31,8 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 import core
 from core import APP_ID
 from i18n import _
-from ui_common import BaseWindow, CSS, status_page, weekly_update_check
-from ui_verify import SignedFileWindow, VerifyWindow
+from ui_common import BaseWindow, CSS, Hero, soon, status_page, weekly_update_check
+from ui_verify import read_list, SignedFileWindow, VerifyWindow
 from ui_create import CreateWindow
 from ui_compare import CompareFilesWindow, CompareWindow
 from ui_settings import SettingsWindow
@@ -46,30 +46,53 @@ def load_css():
                                               Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
 
-def _window_for(app, path):
-    """A hash file gets the verify window; a detached signature (install.sh.asc) the window of the file it signs, or of its
-    hash list if that is one (SHA256SUMS.asc opens SHA256SUMS, which finds the signature itself)."""
+def _look(path):
+    """What `path` opens, as (path, its read_list, None) for a hash file and (path, None, the file it signs) for a detached signature
+    (install.sh.asc). That of a hash list opens the list (SHA256SUMS.asc: SHA256SUMS), which finds the signature itself."""
     try:
         target = core.signed_file(path)
     except OSError:
         target = None  # the verify window says it cannot read the file
     if target is None:
-        return VerifyWindow(app, path)
-    if os.path.isfile(target) and core.parse(target):
-        return VerifyWindow(app, target)
-    return SignedFileWindow(app, path, target)
+        return path, read_list(path), None
+    found = read_list(target) if os.path.isfile(target) else None
+    return (target, found, None) if found and found[1] else (path, None, target)
 
 
 def verify_windows(app, paths):
+    """The windows for these hash files and signatures. Reading a big list takes seconds: until then, a single one that says so."""
+    windows, waiting = [], None
+
+    def found(looks, error):
+        if waiting and not waiting.get_application():  # closed meanwhile
+            return
+        windows.extend(_windows_for(app, looks or [(path, (b"", [], error), None) for path in paths]))
+        if waiting:
+            for window in windows:
+                window.present()
+            waiting.destroy()  # last: the app ends with its last window
+    soon(lambda: [_look(path) for path in paths], found)
+    if windows:
+        return windows
+    waiting = BaseWindow(app, _(core.SCRIPT_ACTIONS["--verify"]), size=(VerifyWindow.WIDTH, 300))
+    hero = Hero()
+    hero.set_valign(Gtk.Align.CENTER)
+    hero.ring.show([("accent", 0.25)], "")
+    hero.set(_("Reading hash file …"))
+    waiting.show_page("looking", hero)
+    return [waiting]
+
+
+def _windows_for(app, looks):
     """A window per hash file. Files without checksums share one: a few hundred photos sent here by a slip in the
     Scripts menu must not open a window each."""
-    windows = [_window_for(app, path) for path in paths]
+    windows = [SignedFileWindow(app, path, signed) if signed else VerifyWindow(app, path, found) for path, found, signed in looks]
     empty = [window for window in windows if window.job is None]  # ended on "No checksums found" or "Cannot read file"
     if len(empty) < 2:
         return windows
     for window in empty:
         window.destroy()
-    names = [os.path.basename(path) for path, window in zip(paths, windows) if window in empty]
+    names = [os.path.basename(look[0]) for look, window in zip(looks, windows) if window in empty]
     shared = BaseWindow(app, _("No checksums found"), size=(420, 420))
     shared.show_page("error", status_page("dialog-warning-symbolic", _("No checksums found"), "\n".join(names[:10] + ["…"] * (len(names) > 10))))
     return [window for window in windows if window not in empty] + [shared]

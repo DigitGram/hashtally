@@ -108,6 +108,10 @@ msgstr "Обчислення хешів …"
 msgid "Looking for files …"
 msgstr "Пошук файлів …"
 
+#: src/ui_gtk.py src/ui_start.py
+msgid "Reading hash file …"
+msgstr "Читання файлу хешів …"
+
 #: src/ui_gtk.py
 msgid "Cancel"
 msgstr "Скасувати"

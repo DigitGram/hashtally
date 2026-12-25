@@ -108,6 +108,10 @@ msgstr "Calcul des empreintes …"
 msgid "Looking for files …"
 msgstr "Recherche des fichiers …"
 
+#: src/ui_gtk.py src/ui_start.py
+msgid "Reading hash file …"
+msgstr "Lecture du fichier d’empreintes …"
+
 #: src/ui_gtk.py
 msgid "Cancel"
 msgstr "Annuler"
