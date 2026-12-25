@@ -681,6 +681,13 @@ def looks_like_digest(text):
     return len(digest) in DIGEST_LEN and re.fullmatch(r"[0-9a-f]+", digest) is not None
 
 
+def fills_itself(text, digests):
+    """True if copied `text` may go into the compare field unasked. Eight digits are more often a date or a number than a CRC32,
+    so those only if they are one of the file's `digests`."""
+    digest = norm_hash(text)
+    return looks_like_digest(text) and (len(digest) > 8 or digest in digests)
+
+
 def file_size(path):
     """Size in bytes, or None if the file cannot be read."""
     try:

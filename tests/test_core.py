@@ -890,6 +890,14 @@ def test_a_failing_reopen_is_reported_and_the_hold_is_released():
         balanced(app)
 
 
+def test_only_a_likely_hash_fills_itself_in():
+    digests = core.hash_file(__file__, ["crc32", "sha256"]).values()
+    for text in ("20261224", "Meeting on 20261224 at 9", "12345678", "hello"):
+        assert not core.fills_itself(text, digests), text
+    for text in (A, f"{B}  b.iso", *digests):
+        assert core.fills_itself(text, digests), text
+
+
 def test_partial_hash():
     assert core.is_partial_hash("ab") and core.is_partial_hash("A" * 100)  # could still grow
     assert not core.is_partial_hash("")  # nothing typed

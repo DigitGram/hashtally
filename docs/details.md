@@ -32,7 +32,7 @@ a list of a single file (a download's `.sha256`) never gets the row: its folder 
 - **Create** names the hash file after the selection: `name.sha256` for a single file or folder (a folder gives
   `Folder.sha256` next to it), `SHA256SUMS` for several items (`checksums.sfv` for CRC32).
 - **Compare** accepts a pasted hash, a whole line copied from a hash file, or a BLAKE2b sum from `b2sum` (as long as SHA-512
-  is switched on). If nothing useful is on the clipboard, the hash that a file next to it lists for it (`SHA256SUMS`,
+  is switched on). Eight digits on the clipboard are often a date, so they are only filled in if they are the file's CRC32. If nothing useful is on the clipboard, the hash that a file next to it lists for it (`SHA256SUMS`,
   `file.iso.sha256`, ...; SHA-256 before MD5) is filled in, and a hash copied later replaces it; the signature is not checked there.
 
 **Compare two files.** Select two files and choose *Compare files* (*Show or compare hash* does the same when two files are selected): both are hashed with SHA-256 and the window says

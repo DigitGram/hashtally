@@ -119,7 +119,7 @@ class CompareWindow(BaseWindow):
             text = clipboard.read_text_finish(result)
         except GLib.Error:
             text = None
-        if text and (force or (core.looks_like_digest(text) and text.strip() not in (self.copied, core.load_config()["copied"]))):  # not our own result, compared with itself
+        if text and (force or (core.fills_itself(text, self.digests.values()) and text.strip() not in (self.copied, core.load_config()["copied"]))):  # not our own result, compared with itself
             self.auto = None if force else (text.strip(), _("Filled in automatically from the <b>clipboard</b>."))
             self.entry.set_text(text.strip())
             if not force:
