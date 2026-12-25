@@ -413,8 +413,8 @@ def _raise(error):
 
 def collect_files(paths):
     """Expand directories recursively; keep plain files (broken symlinks are skipped).
-    Raises OSError for a folder that cannot be read or a link to a folder, so a hash file is never
-    silently incomplete."""
+    Raises OSError for a path that does not exist, a folder that cannot be read or a link to a folder,
+    so a hash file is never silently incomplete."""
     files = []
     for p in paths:
         if os.path.isdir(p):
@@ -429,6 +429,8 @@ def collect_files(paths):
                         files.append(path)
         elif os.path.isfile(p):
             files.append(p)
+        else:
+            os.lstat(p)  # raises when there is nothing of that name
     return files
 
 

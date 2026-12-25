@@ -358,6 +358,14 @@ def test_collect_files_skips_broken_symlinks():
         assert files == [os.path.join(tmp, "a.txt")]
         assert core.total_size(files) == 5  # used to raise FileNotFoundError
         assert core.total_size(files + [os.path.join(tmp, "gone")]) == 5  # a vanished file counts as 0
+        assert core.collect_files([os.path.join(tmp, "broken"), files[0]]) == files
+
+
+def test_collect_files_refuses_a_name_that_does_not_exist():
+    with tempfile.TemporaryDirectory() as tmp:
+        Path(tmp, "a.txt").write_bytes(b"alpha")
+        code, _out, err = run_cli(cli.create, [os.path.join(tmp, "a.txt"), os.path.join(tmp, "typo.txt")], None, None, False)
+        assert code == cli.USAGE and "typo.txt" in err and os.listdir(tmp) == ["a.txt"], (code, err)
 
 
 def test_collect_files_refuses_links_to_folders():
