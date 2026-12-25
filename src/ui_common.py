@@ -61,6 +61,9 @@ class Job:
 
     def __init__(self, total, work, on_progress, on_done):
         self.cancel = threading.Event()
+        self._app, self._awake = Gio.Application.get_default(), 0
+        if total and self._app:  # it reads files: no automatic suspend meanwhile (the screen may still turn off)
+            self._awake = self._app.inhibit(None, Gtk.ApplicationInhibitFlags.SUSPEND, "Reading files")
         self._total, self._done, self._last = max(total, 1), 0, 0.0
         self._on_progress = on_progress
         threading.Thread(target=self._run, args=(work, on_done), daemon=True).start()
@@ -85,7 +88,12 @@ class Job:
             result, error = None, "cancelled"
         except Exception as exc:  # report anything else in the window instead of dying silently
             result, error = None, exc
-        GLib.idle_add(on_done, result, error)
+        GLib.idle_add(self._end, on_done, result, error)
+
+    def _end(self, on_done, result, error):
+        if self._awake:
+            self._app.uninhibit(self._awake)
+        on_done(result, error)
 
 
 def soon(work, on_done, patience=0.15):

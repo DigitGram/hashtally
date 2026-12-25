@@ -36,6 +36,8 @@ the files that are not listed yet, and, only if you switch it on, the removal of
 checksum, so the next check reports it again. As with *Update* below, the list is written again as a plain one. The button is there only for a list of one algorithm that is not signed and lies
 in a folder you can write to. If the hash file was changed since the check, nothing is written.
 
+**Long checks.** While a window reads files, the computer does not suspend by itself (the screen may still turn off; the terminal mode leaves this to you).
+
 ## Create and compare
 
 - **Create** names the hash file after the selection: `name.sha256` for a single file or folder (a folder gives
