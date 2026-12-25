@@ -64,6 +64,10 @@ msgid "gpg is not installed"
 msgstr "gpg non è installato"
 
 #: src/core.py
+msgid "gpg did not answer in time"
+msgstr "gpg non ha risposto in tempo"
+
+#: src/core.py
 #, python-brace-format
 msgid "{algo} matches"
 msgstr "{algo} corrisponde"

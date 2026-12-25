@@ -477,6 +477,17 @@ def test_a_key_carried_by_the_signature_is_not_imported():
                 os.environ["GNUPGHOME"] = old_home
 
 
+def test_only_a_list_has_a_time_limit_for_gpg():
+    """gpg reads a signed image itself, which takes minutes on a slow drive; a list is handed over and small."""
+    with mock.patch("subprocess.run", return_value=mock.Mock(stdout=b"", stderr=b"", returncode=2)) as run:
+        core.verify_signature(["big.iso.sig", "big.iso"])
+        assert run.call_args[1]["timeout"] is None
+        core.verify_signature(["SUMS.sig", "SUMS"], b"x")
+        assert run.call_args[1]["timeout"] == 60
+    with mock.patch("subprocess.run", side_effect=subprocess.TimeoutExpired("gpg", 60)):
+        assert core.verify_signature(["SUMS.sig", "SUMS"], b"x").status == "error"
+
+
 def test_signature_states():
     """Real gpg with a throw-away keyring: good, clear-signed, tampered, unknown key and unsigned."""
     if not shutil.which("gpg"):

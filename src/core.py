@@ -373,15 +373,17 @@ def verify_signature(args, data=None):
 
     This only reports what gpg says: it never imports keys. A key is fetched only by import_key, on the user's say.
     shortcut: only the first signature is reported; files with several signatures are rare, upgrade
-    when someone needs it. A hung gpg raises subprocess.TimeoutExpired, which the caller shows.
+    when someone needs it. If gpg has to read the signed file itself there is no time limit: an image on a slow drive takes minutes.
     """
     try:
         # a gpg.conf with auto-key-retrieve would fetch keys from a keyserver, one with auto-key-import would take the key a signature carries
         run = subprocess.run(["gpg", "--batch", "--no-tty", "--no-auto-key-retrieve", "--no-auto-key-import", "--status-fd", "1",
                               "--verify", *(args if data is None else [*args[:-1], "-"])],
-                             input=data, capture_output=True, timeout=60)
+                             input=data, capture_output=True, timeout=None if data is None else 60)
     except FileNotFoundError:
         return Signature("error", detail=_("gpg is not installed"))
+    except subprocess.TimeoutExpired:
+        return Signature("error", detail=_("gpg did not answer in time"))
     status, errors = run.stdout.decode("utf-8", "replace"), run.stderr.decode("utf-8", "replace")
     verdict, key, signer, fingerprint = _first_signature(status)
     if verdict in ("good", "expired", "revoked") and run.returncode:  # gpg can print GOODSIG for a file it then rejects (bad armor, several plaintexts): its exit code decides
