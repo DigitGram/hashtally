@@ -671,6 +671,25 @@ def test_only_our_own_entries_are_removed():
         assert sorted(p.name for p in core.SCRIPTS_DIR.iterdir()) == ["HashTally: my folder", "HashTally: my own script"]
 
 
+def test_an_update_replaces_the_copy_of_the_extension():
+    with settings_sandbox(), mock.patch.object(core, "extension_available", lambda: True), mock.patch.object(core, "PACKAGED", True):
+        core.sync_entries()
+        assert not core.EXTENSION_FILE.exists()  # the setting is off
+        core.set_option("extension", True)
+        older = f"#!/usr/bin/python3\n{core.MARKER}\n# an older version\n"
+        core.EXTENSION_FILE.write_text(older)
+        core.MENU_FILE.write_text("{}")
+        with mock.patch.object(core, "PACKAGED", False):  # a checkout leaves it alone
+            core.sync_entries()
+            assert core.EXTENSION_FILE.read_text() == older
+        core.sync_entries()
+        assert core.EXTENSION_FILE.read_text() == core._extension_text()
+        assert core.MENU_FILE.read_text() == "{}"  # this start may have another language
+        core.EXTENSION_FILE.write_text("# somebody else's extension\n")
+        core.sync_entries()
+        assert core.EXTENSION_FILE.read_text() == "# somebody else's extension\n"
+
+
 def test_with_the_extension_on_the_scripts_folder_stays_empty_and_back():
     with settings_sandbox(), mock.patch.object(core, "extension_available", lambda: True):
         assert core.set_option("extension", True) is None
