@@ -358,6 +358,8 @@ def compare(args, quiet=False):
     path = paths[0]
     algos = core.compare_algos()
     given = core.norm_hash(paths[1]) if len(paths) == 2 else ""
+    if len(paths) == 2 and not given:  # a script whose variable is empty must not take the plain listing for a match
+        return _fail(_("The hash to compare with is empty"))
     # what the given hash can be is always calculated, also if it is switched off: "No match" must be true. A b2sum is as long as a SHA-512
     extra = {core.DIGEST_LEN.get(len(given)), "blake2b" if len(given) == 128 else None} - {None, *algos}
     try:  # the file may vanish between the check and here

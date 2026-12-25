@@ -678,6 +678,10 @@ msgid "Missing: {n}"
 msgstr "缺失：{n}"
 
 #: src/cli.py
+msgid "The hash to compare with is empty"
+msgstr "要比较的哈希值为空"
+
+#: src/cli.py
 msgid "Please name exactly two files"
 msgstr "请恰好指定两个文件"
 

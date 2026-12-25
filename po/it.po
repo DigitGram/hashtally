@@ -686,6 +686,10 @@ msgid "Missing: {n}"
 msgstr "Mancanti: {n}"
 
 #: src/cli.py
+msgid "The hash to compare with is empty"
+msgstr "L'hash da confrontare è vuoto"
+
+#: src/cli.py
 msgid "Please name exactly two files"
 msgstr "Indica esattamente due file"
 

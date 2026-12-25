@@ -1575,6 +1575,16 @@ def test_cli_compare_matches_a_pasted_hash_and_says_no_match_otherwise():
         assert code == cli.FAILED and "No match" in out and B in out and "<== matches" not in out, out
 
 
+def test_cli_compare_refuses_an_empty_hash():
+    """`hashtally --compare FILE "$SUM"` in a script: an empty variable is no match."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp, "a.txt")
+        path.write_bytes(b"alpha")
+        for empty in ("", " ", "sha256:"):
+            code, _out, err = run_cli(cli.compare, [str(path), empty])
+            assert code == cli.USAGE and "is empty" in err, (empty, code, err)
+
+
 def test_cli_compare_calculates_what_the_given_hash_can_be():
     """A hash that is switched off, or that HashTally only verifies, is no "No match"."""
     with tempfile.TemporaryDirectory() as tmp, mock.patch.object(core, "compare_algos", lambda: ["sha256"]):
