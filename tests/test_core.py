@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -1627,6 +1628,19 @@ def test_a_name_that_is_no_utf8_is_shown_in_a_terminal():
         for argv in (["--compare", name], ["--create", name], ["--verify", f"{name}.sha256"]):
             done = subprocess.run(**program(*argv, **env), timeout=30)
             assert done.returncode == 0 and b"caf" in done.stdout, done
+
+
+def test_ctrl_c_ends_quietly():
+    with tempfile.TemporaryDirectory() as tmp:
+        big = Path(tmp, "big")
+        with big.open("wb") as f:
+            f.truncate(64 << 30)  # sparse: no disk space, but minutes to read
+        with subprocess.Popen(**program("--compare", big, HOME=tmp, XDG_CONFIG_HOME=tmp),
+                              preexec_fn=lambda: signal.signal(signal.SIGINT, signal.default_int_handler)) as run:
+            next((line for line in run.stdout if b"big" in line), None)  # it has started, or ended without a word
+            run.send_signal(signal.SIGINT)
+            _out, err = run.communicate(timeout=30)
+        assert (run.returncode, err.strip()) == (130, b""), (run.returncode, err)
 
 
 def test_gui_asks_for_the_window_even_in_a_terminal_and_settings_always_is_one():

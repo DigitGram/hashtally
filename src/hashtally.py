@@ -72,4 +72,8 @@ def main():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(errors="replace")  # a file name need not be UTF-8
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print(file=sys.stderr)  # the progress bar's line ends here
+        sys.exit(130)
