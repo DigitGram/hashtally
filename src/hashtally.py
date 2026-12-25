@@ -71,4 +71,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(errors="replace")  # a file name need not be UTF-8
     main()

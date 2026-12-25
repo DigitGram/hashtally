@@ -1604,6 +1604,16 @@ def test_without_a_display_the_answer_is_text_and_the_exit_code_tells():
         assert done.returncode == 1 and done.stderr.count(b"\n") == 1, done  # one sentence, not a page of GTK messages
 
 
+def test_a_name_that_is_no_utf8_is_shown_in_a_terminal():
+    with tempfile.TemporaryDirectory() as tmp:
+        name = Path(tmp, "caf\udce9.iso")
+        name.write_bytes(b"x")
+        env = {"HOME": tmp, "XDG_CONFIG_HOME": tmp, "PYTHONIOENCODING": "utf-8:strict"}
+        for argv in (["--compare", name], ["--create", name], ["--verify", f"{name}.sha256"]):
+            done = subprocess.run(**program(*argv, **env), timeout=30)
+            assert done.returncode == 0 and b"caf" in done.stdout, done
+
+
 def test_gui_asks_for_the_window_even_in_a_terminal_and_settings_always_is_one():
     with tempfile.TemporaryDirectory() as tmp:
         sums = cli_folder(tmp)
