@@ -67,10 +67,18 @@ jobs:
           import core
           assert core.first_run_entries() and core.set_option("algorithm", "sha512") is None
           assert core._apply_extension(True) is None and core.EXTENSION_FILE.exists()
-          core.SCRIPTS_DIR.joinpath("mine").write_text("a script of the user")
+          core.SCRIPTS_DIR.joinpath("HashTally: mine").write_text("a script of the user")
+          import pathlib, site
+          own = pathlib.Path(site.getusersitepackages(), "usercustomize.py")  # Python would run it at every start
+          own.parent.mkdir(parents=True)
+          own.write_text("open('/home/ann/.local/ran', 'w')")
           PY
-          apt-get remove -y hashtally
-          test "$(find /home/ann/.local /home/ann/.config -type f ! -path '*/.config/hashtally/*')" = /home/ann/.local/share/nautilus/scripts/mine
+          useradd -m bob
+          runuser -u bob -- sh -c 'mkdir -p ~/.config/hashtally && mkfifo ~/.config/hashtally/config.json'  # blocks whoever reads it
+          timeout 120 apt-get remove -y hashtally
+          rm -r /home/ann/.local/lib
+          test "$(find /home/ann/.local /home/ann/.config -type f ! -path '*/.config/hashtally/*')" = "/home/ann/.local/share/nautilus/scripts/HashTally: mine"
+          rm "/home/ann/.local/share/nautilus/scripts/HashTally: mine" /home/bob/.config/hashtally/config.json
           apt-get install -y --no-install-recommends "$RUNNER_TEMP"/hashtally_*_all.deb  # installed again: the entries come back, the settings are kept
           runuser -u ann -- env -i HOME=/home/ann python3 -B -c "import sys; sys.path.insert(0, '/usr/share/hashtally'); import core; assert core.load_config()['algorithm'] == 'sha512' and core.first_run_entries()"
           test "$(find /home/ann/.local/share/nautilus/scripts -name 'HashTally: *' | wc -l)" = 4
