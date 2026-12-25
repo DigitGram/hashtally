@@ -145,7 +145,7 @@ def _algo_of(path, digest):
     SHA-3 as SHA-2. There the hash file's name decides, and a clash it cannot settle stays unknown instead of
     being checked with a wrong algorithm."""
     name = os.path.basename(path).lower()
-    if "sha3" in name or "b3sum" in name:
+    if re.search(r"sha3(?!84)", name) or "b3sum" in name:  # SHA384SUMS is SHA-2
         return None
     if "b2sum" in name or "blake2" in name:
         return "blake2b" if len(digest) == 128 else None

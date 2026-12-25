@@ -1177,6 +1177,9 @@ def test_b2sum_and_sha3_files_are_not_taken_for_sha2():
             "b2sums.txt": (hashlib.blake2b(b"alpha").hexdigest() + "  f\n", ("blake2b", "ok")),
             "tagged.b2": (f"BLAKE2b (f) = {hashlib.blake2b(b'alpha').hexdigest()}\n", ("blake2b", "ok")),
             "sha3sums.txt": (hashlib.sha3_256(b"alpha").hexdigest() + "  f\n", (None, "unknown")),
+            "sha3-384sums.txt": (hashlib.sha3_384(b"alpha").hexdigest() + "  f\n", (None, "unknown")),
+            "SHA384SUMS": (hashlib.sha384(b"alpha").hexdigest() + "  f\n", ("sha384", "ok")),  # "sha384" starts like "sha3"
+            "f.sha384": (hashlib.sha384(b"alpha").hexdigest() + "\n", ("sha384", "ok")),
             "SHA512SUMS": (hashlib.sha512(b"alpha").hexdigest() + "  f\n", ("sha512", "ok")),
             "SHA256SUMS": (A + "  f\n", ("sha256", "ok")),
         }
