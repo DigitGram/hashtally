@@ -857,6 +857,97 @@ msgstr "チェックサム"
 msgid "Not changed: {path} is not a file of HashTally."
 msgstr "変更しませんでした: {path} は HashTally のファイルではありません。"
 
+#: src/ui_verify.py
+msgid "Search"
+msgstr "検索"
+
+#: src/ui_verify.py
+msgid "Moved"
+msgstr "移動済み"
+
+#: src/ui_verify.py
+msgid "Update list …"
+msgstr "一覧を更新 …"
+
+#: src/ui_verify.py
+msgid "Update hash file"
+msgstr "ハッシュファイルを更新"
+
+#: src/ui_verify.py
+msgid "No moved files found"
+msgstr "移動されたファイルは見つかりませんでした"
+
+#: src/ui_verify.py
+msgid "Searching for moved files …"
+msgstr "移動されたファイルを検索中 …"
+
+#: src/ui_verify.py
+msgid "Updating hash file …"
+msgstr "ハッシュファイルを更新中 …"
+
+#: src/ui_verify.py
+msgid "The checksums stay the same"
+msgstr "チェックサムは変わりません"
+
+#: src/ui_verify.py
+msgid "No longer reported as missing"
+msgstr "見つからないファイルとして報告されなくなります"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Not listed, {size}"
+msgstr "一覧にないファイル、{size}"
+
+#: src/ui_verify.py
+msgid "Reads the files that are not listed and compares them with the missing ones"
+msgstr "一覧にないファイルを読み取り、見つからないファイルと比較します"
+
+#: src/core.py
+msgid "The hash file was changed meanwhile. Please verify it again."
+msgstr "その間にハッシュファイルが変更されました。もう一度検証してください。"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} moved"
+msgid_plural "{n} moved"
+msgstr[0] "{n} 件移動"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} of them is somewhere else now"
+msgid_plural "{n} of them are somewhere else now"
+msgstr[0] "そのうち {n} 件は別の場所にあります"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Correct {n} moved file"
+msgid_plural "Correct {n} moved files"
+msgstr[0] "移動されたファイル {n} 件を修正"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Add {n} new file"
+msgid_plural "Add {n} new files"
+msgstr[0] "新しいファイル {n} 件を追加"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Remove {n} missing file"
+msgid_plural "Remove {n} missing files"
+msgstr[0] "見つからないファイル {n} 件を削除"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{name} will then have {n} entry."
+msgid_plural "{name} will then have {n} entries."
+msgstr[0] "更新後の {name} の項目数は {n} 件です。"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} file with problems keeps its old checksum."
+msgid_plural "{n} files with problems keep their old checksums."
+msgstr[0] "問題のあるファイル {n} 件は、元のチェックサムのままです。"
+
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py
 msgid "translator-credits"

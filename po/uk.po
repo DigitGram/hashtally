@@ -873,6 +873,111 @@ msgstr "Контрольні суми"
 msgid "Not changed: {path} is not a file of HashTally."
 msgstr "Не змінено: {path} не є файлом HashTally."
 
+#: src/ui_verify.py
+msgid "Search"
+msgstr "Шукати"
+
+#: src/ui_verify.py
+msgid "Moved"
+msgstr "Переміщені"
+
+#: src/ui_verify.py
+msgid "Update list …"
+msgstr "Оновити список …"
+
+#: src/ui_verify.py
+msgid "Update hash file"
+msgstr "Оновити файл хешів"
+
+#: src/ui_verify.py
+msgid "No moved files found"
+msgstr "Переміщених файлів не знайдено"
+
+#: src/ui_verify.py
+msgid "Searching for moved files …"
+msgstr "Пошук переміщених файлів …"
+
+#: src/ui_verify.py
+msgid "Updating hash file …"
+msgstr "Оновлення файлу хешів …"
+
+#: src/ui_verify.py
+msgid "The checksums stay the same"
+msgstr "Контрольні суми не змінюються"
+
+#: src/ui_verify.py
+msgid "No longer reported as missing"
+msgstr "Більше не вважатиметься відсутнім"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Not listed, {size}"
+msgstr "Немає в списку, {size}"
+
+#: src/ui_verify.py
+msgid "Reads the files that are not listed and compares them with the missing ones"
+msgstr "Читає файли, яких немає в списку, і порівнює їх із відсутніми"
+
+#: src/core.py
+msgid "The hash file was changed meanwhile. Please verify it again."
+msgstr "Файл хешів тим часом змінився. Перевірте його ще раз."
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} moved"
+msgid_plural "{n} moved"
+msgstr[0] "{n} переміщений"
+msgstr[1] "{n} переміщені"
+msgstr[2] "{n} переміщених"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} of them is somewhere else now"
+msgid_plural "{n} of them are somewhere else now"
+msgstr[0] "{n} з них тепер в іншому місці"
+msgstr[1] "{n} з них тепер в іншому місці"
+msgstr[2] "{n} з них тепер в іншому місці"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Correct {n} moved file"
+msgid_plural "Correct {n} moved files"
+msgstr[0] "Виправити {n} переміщений файл"
+msgstr[1] "Виправити {n} переміщені файли"
+msgstr[2] "Виправити {n} переміщених файлів"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Add {n} new file"
+msgid_plural "Add {n} new files"
+msgstr[0] "Додати {n} новий файл"
+msgstr[1] "Додати {n} нові файли"
+msgstr[2] "Додати {n} нових файлів"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Remove {n} missing file"
+msgid_plural "Remove {n} missing files"
+msgstr[0] "Вилучити {n} відсутній файл"
+msgstr[1] "Вилучити {n} відсутні файли"
+msgstr[2] "Вилучити {n} відсутніх файлів"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{name} will then have {n} entry."
+msgid_plural "{name} will then have {n} entries."
+msgstr[0] "{name} матиме {n} запис."
+msgstr[1] "{name} матиме {n} записи."
+msgstr[2] "{name} матиме {n} записів."
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} file with problems keeps its old checksum."
+msgid_plural "{n} files with problems keep their old checksums."
+msgstr[0] "{n} файл із проблемами збереже стару контрольну суму."
+msgstr[1] "{n} файли з проблемами збережуть старі контрольні суми."
+msgstr[2] "{n} файлів із проблемами збережуть старі контрольні суми."
+
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py
 msgid "translator-credits"

@@ -867,6 +867,104 @@ msgstr ""
 msgid "Not changed: {path} is not a file of HashTally."
 msgstr ""
 
+#: src/ui_verify.py
+msgid "Search"
+msgstr ""
+
+#: src/ui_verify.py
+msgid "Moved"
+msgstr ""
+
+#: src/ui_verify.py
+msgid "Update list …"
+msgstr ""
+
+#: src/ui_verify.py
+msgid "Update hash file"
+msgstr ""
+
+#: src/ui_verify.py
+msgid "No moved files found"
+msgstr ""
+
+#: src/ui_verify.py
+msgid "Searching for moved files …"
+msgstr ""
+
+#: src/ui_verify.py
+msgid "Updating hash file …"
+msgstr ""
+
+#: src/ui_verify.py
+msgid "The checksums stay the same"
+msgstr ""
+
+#: src/ui_verify.py
+msgid "No longer reported as missing"
+msgstr ""
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Not listed, {size}"
+msgstr ""
+
+#: src/ui_verify.py
+msgid "Reads the files that are not listed and compares them with the missing ones"
+msgstr ""
+
+#: src/core.py
+msgid "The hash file was changed meanwhile. Please verify it again."
+msgstr ""
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} moved"
+msgid_plural "{n} moved"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} of them is somewhere else now"
+msgid_plural "{n} of them are somewhere else now"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Correct {n} moved file"
+msgid_plural "Correct {n} moved files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Add {n} new file"
+msgid_plural "Add {n} new files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Remove {n} missing file"
+msgid_plural "Remove {n} missing files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{name} will then have {n} entry."
+msgid_plural "{name} will then have {n} entries."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} file with problems keeps its old checksum."
+msgid_plural "{n} files with problems keep their old checksums."
+msgstr[0] ""
+msgstr[1] ""
+
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py
 msgid "translator-credits"

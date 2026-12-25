@@ -2,6 +2,7 @@
 # Copyright (C) 2026 DigitGram
 # ruff: noqa: E402
 """VerifyWindow: check every file a hash file lists (ring, verdict, problems grouped by kind, GPG signature)."""
+import contextlib
 import itertools
 import os
 import threading
@@ -29,12 +30,25 @@ PROBLEMS = {
 
 
 # The kinds the overview lists, and the statuses each one holds.
-KINDS = {"ok": ("ok",), "missing": ("missing",), "bad": tuple(PROBLEMS)}
+KINDS = {"ok": ("ok",), "moved": ("moved",), "missing": ("missing",), "bad": tuple(PROBLEMS)}
 ALL = "all"
 TINTS = {"bad": "error", "unknown": "error", "error": "error", "missing": "warning"}  # the colour of a row that is not fine
 
 
 CHECKS = threading.BoundedSemaphore(2)  # how many windows read at once: more would only make a hard disk jump between their files
+
+
+@contextlib.contextmanager
+def my_turn(job, wait=lambda: None):
+    """Waits until fewer than two windows read; `wait()` runs while others are ahead."""
+    while not CHECKS.acquire(timeout=0.2):
+        wait()
+        job.progress(0)  # shows it, or raises Cancelled if the user gave up
+    try:
+        job.progress(0)  # the user may have given up just now
+        yield
+    finally:
+        CHECKS.release()
 
 
 def read_list(path):
@@ -50,12 +64,14 @@ def read_list(path):
 class KindRow(Adw.ActionRow):
     """One line of the overview: badge, title, how many, and an arrow once there is something to open."""
 
-    def __init__(self, icon, color, **kw):
+    def __init__(self, icon, color, button=None, **kw):
         super().__init__(use_markup=False, activatable=False, sensitive=False, **kw)  # grey while it holds nothing
         self.settled = False  # the check is over: only then does an empty line grey its icon, before that a file may still turn up
         self.color, self.muted = color, False  # muted: grey even with files, as when matching proves nothing
         self.badge = badge(icon, color)
         self.add_prefix(self.badge)
+        if button:
+            self.add_suffix(button)
         self.count = Gtk.Label(css_classes=["numeric"])
         self.add_suffix(self.count)
         self.arrow = Gtk.Image(icon_name="go-next-symbolic", visible=False)
@@ -83,9 +99,10 @@ class DetailWindow(Adw.Window):
         self.query = ""  # what the search looks for, in lower case; "" shows every file
         self.filter = Gtk.CustomFilter.new(lambda row: (self.kind == ALL or row.status in KINDS[self.kind]) and self._matches(row))
         self.shown = Gtk.FilterListModel(model=parent.store, filter=self.filter)
+        wide = 420 if parent.counts["moved"] else 200  # a moved file shows its old and its new name
         view = Gtk.ColumnView(model=Gtk.NoSelection(model=self.shown),
                               show_row_separators=True, css_classes=["data-table", "ht-table"])
-        for title, bind, width in ((_("Status"), self._status, self._status_width()), (_("File"), self._file, 200), (_("Size"), self._size, 90),
+        for title, bind, width in ((_("Status"), self._status, self._status_width()), (_("File"), self._file, wide), (_("Size"), self._size, 90),
                                    (_("Algorithm"), self._algo, 100), (_("Expected hash"), self._expected, 200), (_("Found hash"), self._found, 200)):
             factory = Gtk.SignalListItemFactory()
             factory.connect("setup", self._setup)
@@ -93,7 +110,7 @@ class DetailWindow(Adw.Window):
             view.append_column(Gtk.ColumnViewColumn(title=title, factory=factory, fixed_width=width, expand=title == _("File"), resizable=True))
         self.buttons, self.tab_labels, first = {}, {}, None
         switch = Gtk.Box(css_classes=["linked"])
-        for key, dot in ((ALL, None), ("ok", "success"), ("missing", "warning"), ("bad", "error")):
+        for key, dot in ((ALL, None), ("ok", "success"), ("moved", "ht-moved"), ("missing", "warning"), ("bad", "error")):
             button = Gtk.ToggleButton(group=first, active=key == kind)
             first = first or button
             content = Gtk.Box(spacing=6)
@@ -137,7 +154,7 @@ class DetailWindow(Adw.Window):
     def _status_width():
         """As wide as the longest status word in this language, so none is cut off: a dot, the word, the cell's margins."""
         probe = Gtk.Label()
-        words = [_("Verified"), _("Missing"), _("Pending"), *(_(PROBLEMS[k][0]) for k in PROBLEMS)]
+        words = [_("Verified"), _("Moved"), _("Missing"), _("Pending"), *(_(PROBLEMS[k][0]) for k in PROBLEMS)]
         widths = []
         for word in words:
             probe.set_label("●  " + word)
@@ -166,7 +183,7 @@ class DetailWindow(Adw.Window):
         self.nothing.set_visible(bool(self.query) and not self.shown.get_n_items())
 
     def _matches(self, row):
-        return not self.query or self.query in core.shown(row.name).casefold()
+        return not self.query or self.query in self._file(row)[0].casefold()
 
     def _searched(self, entry):
         self.query = entry.get_text().strip().casefold()
@@ -180,7 +197,8 @@ class DetailWindow(Adw.Window):
         win = self.parent_window
         counts, problems = win.counts, sum(win.counts[k] for k in PROBLEMS)
         found, total = (Counter(row.status for row in self.hits), len(self.hits)) if self.query else (counts, len(win.rows))
-        for key, label in ((ALL, _("All")), ("ok", _("Verified")), ("missing", _("Missing")), ("bad", _("Mismatch"))):
+        self.buttons["moved"].set_visible(counts["moved"] > 0)
+        for key, label in ((ALL, _("All")), ("ok", _("Verified")), ("moved", _("Moved")), ("missing", _("Missing")), ("bad", _("Mismatch"))):
             self.tab_labels[key].set_label(f"{label} {total if key == ALL else sum(found[k] for k in KINDS[key])}")
         sig = []
         if win.sig:
@@ -190,6 +208,8 @@ class DetailWindow(Adw.Window):
         parts = [(_n("{n} mismatch", "{n} mismatches", problems).format(n=problems), "error")] if problems else []
         parts.append((_n("{n} file matches", "{n} files match", counts["ok"]).format(n=counts["ok"]) if win._distrusted()
                       else _n("{n} verified", "{n} verified", counts["ok"]).format(n=counts["ok"]), "dim-label"))
+        if counts["moved"]:
+            parts.append((_n("{n} moved", "{n} moved", counts["moved"]).format(n=counts["moved"]), "dim-label"))
         if counts["missing"]:
             parts.append((_n("{n} missing", "{n} missing", counts["missing"]).format(n=counts["missing"]), "dim-label"))
         if win.outcome == "done":
@@ -230,12 +250,14 @@ class DetailWindow(Adw.Window):
         label, _icon, color = PROBLEMS.get(row.status, (None, None, None))
         if row.status == "ok":
             label, color = N_("Verified"), "success"
+        elif row.status == "moved":
+            label, color = N_("Moved"), "ht-moved"
         elif row.status == "missing":
             label, color = N_("Missing"), "warning"
         return f"●  {_(label)}", [color], None
 
     def _file(self, row):
-        name = core.shown(row.name)
+        name = core.shown(f"{row.name} → {row.moved}" if row.moved else row.name)
         return name, ["dim-label" if row.status == "ok" else "heading"], name  # the files that are fine stay in the background
 
     def _size(self, row):
@@ -253,7 +275,7 @@ class DetailWindow(Adw.Window):
         return self._short(row.entry.digest), ["ht-hash", *(["dim-label"] if row.status == "ok" else [])], row.entry.digest
 
     def _found(self, row):
-        if row.status in ("ok", "bad"):
+        if row.status in ("ok", "moved", "bad"):
             return self._short(row.found), ["ht-hash", "error" if row.status == "bad" else "dim-label"], row.found
         if row.status == "error":
             text = core.shown(row.found)  # the OS message
@@ -267,9 +289,9 @@ class DetailWindow(Adw.Window):
         popover.set_parent(widget)
         popover.connect("closed", lambda p: GLib.idle_add(p.unparent))
         offers = [(_("Copy expected hash"), lambda: window._copy(row.entry.digest))]
-        if row.status in ("ok", "bad"):
+        if row.status in ("ok", "moved", "bad"):
             offers.append((_("Copy found hash"), lambda: window._copy(row.found)))
-        if path := core.resolve(window.base, row.name):
+        if path := core.resolve(window.base, row.moved or row.name):
             offers.append((_("Show in folder"), lambda: show_in_folder(window, path)))
         for label, act in offers:
             button = Gtk.Button(label=label, css_classes=["flat"])
@@ -347,7 +369,8 @@ class VerifyWindow(BaseWindow):
             return
 
         self.entries, self.unlisted = [row.entry for row in self.rows], []  # the unlisted files are looked for once, after a complete check
-        self.counts = dict.fromkeys(("ok", "missing", *PROBLEMS), 0)
+        self.counts = dict.fromkeys(("ok", "moved", "missing", *PROBLEMS), 0)
+        self.began = time.time_ns()  # what is changed from here on is newer than this check
         self.store = Gio.ListStore(item_type=Row)  # every file, for the DetailWindow
         self.store.splice(0, 0, self.rows)
         self.connect("destroy", lambda w: self.detail and self.detail.destroy())  # the table goes with its window
@@ -356,6 +379,9 @@ class VerifyWindow(BaseWindow):
         self._plan(list(range(len(self.rows))))
         self.sig = self.sig_row = self.outcome = self.ended = None  # gpg's verdict, its row, how the job ended and, once listed, the check: "done", "cancelled" or the exception
         self.signature_args = core.signature_args(hashfile, self.raw)
+        self.editable = core.can_edit(hashfile, self.raw, self.entries)
+        self.searched = False  # the moved files were looked for
+        self.side = False  # a _side_job runs
         self.started, self.waiting = time.monotonic(), False  # waiting: for the checks of other windows
         self._build_page()
         self.cancel_btn = Gtk.Button(label=_("Cancel"))
@@ -383,8 +409,13 @@ class VerifyWindow(BaseWindow):
         self.all_row.set_title(_("All files"))
         self.all_row.connect("activated", lambda r: self._open(ALL))
         self.current_group = group(self.current, self.all_row)
-        self.kind_rows = {"ok": KindRow("object-select-symbolic", "success"), "missing": KindRow("dialog-warning-symbolic", "warning"),
+        self.search_btn = Gtk.Button(label=_("Search"), valign=Gtk.Align.CENTER, visible=False,
+                                     tooltip_text=_("Reads the files that are not listed and compares them with the missing ones"))
+        self.search_btn.connect("clicked", lambda b: self._search())
+        self.kind_rows = {"ok": KindRow("object-select-symbolic", "success"), "moved": KindRow("mail-forward-symbolic", "ht-moved", visible=False),
+                          "missing": KindRow("dialog-warning-symbolic", "warning", self.search_btn),
                           "bad": KindRow(PROBLEMS["bad"][1], "error")}
+        self.kind_rows["moved"].set_title(_("Moved"))
         self.kind_rows["missing"].set_title(_("Missing"))
         self.kind_rows["bad"].set_title(_("Mismatch"))
         for kind, row in self.kind_rows.items():
@@ -393,10 +424,14 @@ class VerifyWindow(BaseWindow):
         self.unlisted_row.set_title(_("Not listed"))
         self.unlisted_row.connect("activated", lambda r: FilesDialog(self.unlisted, self.base, _("Files not listed")).present(self))
         self.files_group = group(*self.kind_rows.values(), self.unlisted_row)
-        self.retry_btn = Gtk.Button(label=_("Retry failed"), halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, vexpand=True,
-                                    css_classes=["pill"], sensitive=False)  # always there, so no room stands empty: grey until something failed; in the middle of any room that is left
+        self.retry_btn = Gtk.Button(label=_("Retry failed"), css_classes=["pill"], sensitive=False)  # always there, so no room stands empty: grey until something failed
         self.retry_btn.connect("clicked", lambda b: self._retry())
-        self.page, scrolled = column_page(self.hero, self.signature_group, self.current_group, self.files_group, self.retry_btn)
+        self.update_btn = Gtk.Button(label=_("Update list …"), css_classes=["pill"], visible=False)
+        self.update_btn.connect("clicked", lambda b: self._ask_update())
+        self.buttons = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, vexpand=True)  # in the middle of any room that is left
+        self.buttons.append(self.retry_btn)
+        self.buttons.append(self.update_btn)
+        self.page, scrolled = column_page(self.hero, self.signature_group, self.current_group, self.files_group, self.buttons)
         scrolled.set_propagate_natural_height(True)  # so grow can ask the page how tall it is
         self.page.set_vexpand(True)
         self.page.get_parent().set_vexpand(True)  # the clamp: the page fills a window that is taller than it needs
@@ -429,16 +464,12 @@ class VerifyWindow(BaseWindow):
 
     def _work(self, job):
         """In the job's thread. It only counts on: the page reads the rows in _pump, on its own clock."""
-        while not CHECKS.acquire(timeout=0.2):
+        def wait():
             self.waiting = True
-            job.progress(0)  # shows it, or raises Cancelled if the user gave up
-        try:
-            job.progress(0)  # the user may have given up just now
+        with my_turn(job, wait):
             if self.waiting:
                 self.waiting, self.started = False, time.monotonic()
             return self._check_files(job)
-        finally:
-            CHECKS.release()
 
     def _check_files(self, job):
         for pos, i in enumerate(self.queue):
@@ -470,15 +501,26 @@ class VerifyWindow(BaseWindow):
         self.at = self.outcome = self.ended = None
         for row in self.kind_rows.values():
             row.settled = False
-        self.started = time.monotonic()
-        self.retry_btn.set_sensitive(False)
-        self.cancel_btn.set_visible(True)
-        self.current.set_visible(True)
-        self.all_row.set_visible(False)
+        self.started, self.searched = time.monotonic(), False
+        self._busy(True)
         self._show_counts()
         self._progressed(0)
         self.job = Job(self.total, self._work, self._progressed, self._ended)
         GLib.timeout_add(30, self._pump)
+
+    def _busy(self, on):
+        """While files are read, the page shows which and offers Cancel; nothing else can be started."""
+        self.cancel_btn.set_visible(on)
+        self.current.set_visible(on)
+        self.all_row.set_visible(not on)
+        self.all_row.show(len(self.rows))
+        done = not on and self.outcome == "done"
+        self.retry_btn.set_sensitive(done and any(row.status in self.FAILED for row in self.rows))
+        safe = done and not self._distrusted()  # a forged list is not worth any work
+        self.search_btn.set_visible(safe and not self.searched and self.counts["missing"] > 0 and len(self.rows) > 1)  # a list of one file is a download's: its folder holds other things
+        self.update_btn.set_visible(safe and self.editable and bool(self.unlisted or self.counts["moved"] or self.counts["missing"]))
+        self.unlisted_row.set_visible(done and bool(self.unlisted))
+        self.unlisted_row.show(len(self.unlisted))
 
     def _pump(self):
         """Brings the page up to the job, 20 ms of work at most per call: entries that need no reading (not in the folder,
@@ -523,26 +565,132 @@ class VerifyWindow(BaseWindow):
         self.ended, self.spent = error or "done", time.monotonic() - self.started  # the verdict waits until _pump lists every row
 
     def _finished(self):
-        self.cancel_btn.set_visible(False)
-        self.current.set_visible(False)
-        self.all_row.set_visible(True)
-        self.all_row.show(len(self.rows))
-        self.unlisted_row.set_visible(bool(self.unlisted) and self.ended == "done")
-        self.unlisted_row.show(len(self.unlisted))
         self.outcome = self.ended
         for row in self.kind_rows.values():
             row.settled = self.outcome == "done"
-        self._show_counts()
-        self.retry_btn.set_sensitive(self.outcome == "done" and any(row.status in self.FAILED for row in self.rows))
         self._show_result()
 
     def _show_counts(self):
         totals = {kind: sum(self.counts[k] for k in KINDS[kind]) for kind in KINDS}
         for kind, n in totals.items():
             self.kind_rows[kind].show(n)
+        self.kind_rows["moved"].set_visible(totals["moved"] > 0)
         self.kind_rows["ok"].set_title(_("Matches") if self._distrusted() else _("Verified"))
         if self.detail:
             self.detail.refresh()
+
+    # -- moved files, and a list that follows them
+    def _side_job(self, title, work, on_done):
+        """More reading after the check; the verdict stays on the page. `on_done(result)` runs if it went well."""
+        self._busy(True)
+        self.side = True
+        self.current.set_title(title)
+        self.current.set_subtitle("")
+        self.current.set_tooltip_text(None)
+        self.file_bar.set_fraction(0)
+
+        def ended(result, error):
+            self.side = False
+            if not self.get_application():  # closed meanwhile
+                return
+            if not error:
+                on_done(result)
+            elif error != "cancelled":
+                self.toast(core.shown(str(error)))
+            self._show_result()
+
+        def turn(job):
+            with my_turn(job):
+                return work(job)
+        self.job = Job(1, turn, self.file_bar.set_fraction, ended)
+
+    def _search(self):
+        """Looks for the missing files among those that are not listed: the same content under another name or in another folder."""
+        missing = {i: row.entry for i, row in enumerate(self.rows) if row.status == "missing"}
+
+        def work(job):
+            files = core.unlisted_files(self.base, self.entries, self.hashfile)
+            job.expect(core.total_size(files))
+            return files, core.find_moved(missing, self.base, files, job.progress)
+
+        def done(result):
+            files, moved = result
+            self.searched = True
+            for i, name in moved.items():
+                row = self.rows[i]
+                row.status, row.found, row.moved = "moved", row.entry.digest, name
+                row.size = core.file_size(os.path.join(self.base, name))
+                self.store.items_changed(i, 1, 1)
+            self.counts["moved"] += len(moved)
+            self.counts["missing"] -= len(moved)
+            self.unlisted = [f for f in files if os.path.relpath(f, self.base) not in set(moved.values())]
+            if not moved:
+                self.toast(_("No moved files found"))
+        self._side_job(_("Searching for moved files …"), work, done)
+
+    def _ask_update(self):
+        """What the list should take over: moved and new files at once, dropping the missing ones only if the user says so."""
+        moved = {i: row.moved for i, row in enumerate(self.rows) if row.status == "moved"}
+        gone = {i for i, row in enumerate(self.rows) if row.status == "missing"}
+        added = self.unlisted
+        size = core.human_size(core.total_size(added))
+        choices = ((moved, _n("Correct {n} moved file", "Correct {n} moved files", len(moved)), _("The checksums stay the same"), True),
+                   (added, _n("Add {n} new file", "Add {n} new files", len(added)), _("Not listed, {size}").format(size=size), True),
+                   (gone, _n("Remove {n} missing file", "Remove {n} missing files", len(gone)), _("No longer reported as missing"), False))
+        problems, box = sum(self.counts[k] for k in PROBLEMS), Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        switches = []
+        for found, title, subtitle, on in choices:
+            switches.append(Adw.SwitchRow(title=title.format(n=len(found)), subtitle=subtitle, active=on and bool(found)))
+            if found:
+                box.append(switches[-1])
+        box.set_size_request(min(400, self.get_width() - 64), -1)
+        dialog = Adw.AlertDialog(heading=_("Update hash file"), extra_child=box)
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("update", _("Update"))
+        dialog.set_response_appearance("update", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_close_response("cancel")
+
+        def picked():
+            return [found if switch.get_active() else type(found)() for (found, *_rest), switch in zip(choices, switches)]
+
+        def show(*args):
+            _moved, new, dropped = picked()
+            n = len(self.rows) + len(new) - len(dropped)
+            text = _n("{name} will then have {n} entry.", "{name} will then have {n} entries.", n).format(name=core.shown(os.path.basename(self.hashfile)), n=n)
+            if problems:
+                text += " " + _n("{n} file with problems keeps its old checksum.", "{n} files with problems keep their old checksums.", problems).format(n=problems)
+            dialog.set_body(text)
+            dialog.set_response_enabled("update", n > 0 and any(switch.get_active() for switch in switches))
+        for switch in switches:
+            switch.connect("notify::active", show)
+        show()
+        dialog.choose(self, None, lambda d, res: d.choose_finish(res) == "update" and self._update(*picked()))
+
+    def _update(self, moved, added, gone):
+        """Writes the list, then takes it over without reading the files again: each keeps the result it had."""
+        checked = None if any(self.counts[k] for k in PROBLEMS) else self.began
+
+        def work(job):
+            job.expect(core.total_size(added))
+            core.edit_hashfile(self.hashfile, self.raw, moved, gone, added, checked, job.progress)
+            return read_list(self.hashfile)
+
+        def done(result):
+            kept = [row for i, row in enumerate(self.rows) if i not in gone]
+            before = len(self.rows)
+            self.raw, self.rows, _error = result
+            for row, old in itertools.zip_longest(self.rows, kept):
+                row.status, row.found, row.moved, row.size = (old.status, old.found, old.moved, old.size) if old else ("ok", row.entry.digest, None, row.size)
+                if row.status == "moved" and moved:  # it is where the list says now
+                    row.status, row.moved = "ok", None
+            self.entries = [row.entry for row in self.rows]
+            self.counts.update(dict.fromkeys(self.counts, 0) | Counter(row.status for row in self.rows))
+            self.store.splice(0, before, self.rows)
+            self.unlisted = [f for f in self.unlisted if f not in set(added)]
+            if self.detail:
+                self.detail._searched(self.detail.entry)
+            self.toast(_("Hash file updated"))
+        self._side_job(_("Updating hash file …"), work, done)
 
     # -- signature
     def _check_signature(self):
@@ -570,18 +718,20 @@ class VerifyWindow(BaseWindow):
         self._show_counts()
         if self.outcome is None:
             return
+        if not self.side:  # gpg may answer while the moved files are looked for
+            self._busy(False)
         if self.outcome == "done" and self.signature_args and self.sig is None and not self.counts["bad"]:  # the files are done, gpg is not: say what it waits for
             self.hero.ring.show([("accent", 1)], "100%")
             self.hero.set(_("Checking signature …"))
             return
         ok, missing = self.counts["ok"], self.counts["missing"]
-        found = ok + sum(self.counts[k] for k in PROBLEMS)  # files that are there and were checked
-        problems = found - ok
+        moved, problems = self.counts["moved"], sum(self.counts[k] for k in PROBLEMS)
+        found = ok + moved + problems  # files that are there and were checked
         total = found + missing
         n = max(total, 1)
         # one rule for every result: green what matches, red what differs, yellow what is not in the folder; as in the lines below
-        parts = [("success", ok / n), ("error", problems / n), ("warning", missing / n)]
-        figure, icon, emblem = f"{ok}/{total}", None, False
+        parts = [("success", ok / n), ("ht-moved", moved / n), ("error", problems / n), ("warning", missing / n)]
+        figure, icon, emblem = f"{ok + moved}/{total}", None, False
         lines, details = [], []  # the notes on the result; the figures, last
         if distrusted:
             parts, icon, title, lines = [("error", 1)], "emblem-important-symbolic", signature_texts(self.sig)[2], []  # an exclamation mark in a disc, as big as the ring
@@ -592,15 +742,18 @@ class VerifyWindow(BaseWindow):
         elif not found:  # a wrong folder, or the downloads went elsewhere
             parts, icon, title, lines = [("warning", 1)], ICONS["warning"], _("None of the files were found"), [short_path(self.base)]
         elif not problems:  # the check only when the whole ring is green
-            icon = None if missing else ICONS["success"]
+            icon = None if missing or moved else ICONS["success"]
             emblem = bool(icon) and bool(self.sig and self.sig.status != "good")  # the files are fine, but nothing vouches for the list: key missing or expired, or gpg failed (a bad signature never gets here)
-            title = _n("{n} file matches", "{n} files match", ok).format(n=ok)
+            title = _n("{n} file matches", "{n} files match", ok + moved).format(n=ok + moved)
         elif problems == self.counts["bad"]:
             title = _n("{n} file differs", "{n} files differ", problems).format(n=problems)
         elif not self.counts["bad"]:
             title = _n("{n} file could not be checked", "{n} files could not be checked", problems).format(n=problems)
         else:
             title = _n("{n} file with problems", "{n} files with problems", problems).format(n=problems)
+        if moved and self.outcome == "done" and not distrusted:
+            text = _n("{n} moved", "{n} moved", moved) if problems else _n("{n} of them is somewhere else now", "{n} of them are somewhere else now", moved)
+            lines.append(text.format(n=moved))
         if found and self.outcome == "done" and not distrusted:
             details = [" · ".join((core.human_size(sum(r.size or 0 for r in self.rows)), core.fmt_duration(self.spent)))]  # the counts are in the lines below
         self.hero.ring.show(parts, figure, icon, plain=distrusted, emblem=emblem)

@@ -857,6 +857,97 @@ msgstr "校验和"
 msgid "Not changed: {path} is not a file of HashTally."
 msgstr "未更改：{path} 不是 HashTally 的文件。"
 
+#: src/ui_verify.py
+msgid "Search"
+msgstr "查找"
+
+#: src/ui_verify.py
+msgid "Moved"
+msgstr "已移动"
+
+#: src/ui_verify.py
+msgid "Update list …"
+msgstr "更新列表 …"
+
+#: src/ui_verify.py
+msgid "Update hash file"
+msgstr "更新哈希文件"
+
+#: src/ui_verify.py
+msgid "No moved files found"
+msgstr "未找到已移动的文件"
+
+#: src/ui_verify.py
+msgid "Searching for moved files …"
+msgstr "正在查找已移动的文件 …"
+
+#: src/ui_verify.py
+msgid "Updating hash file …"
+msgstr "正在更新哈希文件 …"
+
+#: src/ui_verify.py
+msgid "The checksums stay the same"
+msgstr "校验和保持不变"
+
+#: src/ui_verify.py
+msgid "No longer reported as missing"
+msgstr "不再报告为缺失"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Not listed, {size}"
+msgstr "未列出，{size}"
+
+#: src/ui_verify.py
+msgid "Reads the files that are not listed and compares them with the missing ones"
+msgstr "读取未列出的文件，并与缺失的文件进行比较"
+
+#: src/core.py
+msgid "The hash file was changed meanwhile. Please verify it again."
+msgstr "哈希文件在此期间已被更改。请重新验证。"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} moved"
+msgid_plural "{n} moved"
+msgstr[0] "{n} 个已移动"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} of them is somewhere else now"
+msgid_plural "{n} of them are somewhere else now"
+msgstr[0] "其中 {n} 个现在位于其他位置"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Correct {n} moved file"
+msgid_plural "Correct {n} moved files"
+msgstr[0] "更正 {n} 个已移动的文件"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Add {n} new file"
+msgid_plural "Add {n} new files"
+msgstr[0] "添加 {n} 个新文件"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "Remove {n} missing file"
+msgid_plural "Remove {n} missing files"
+msgstr[0] "移除 {n} 个缺失的文件"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{name} will then have {n} entry."
+msgid_plural "{name} will then have {n} entries."
+msgstr[0] "之后 {name} 将有 {n} 个条目。"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} file with problems keeps its old checksum."
+msgid_plural "{n} files with problems keep their old checksums."
+msgstr[0] "{n} 个有问题的文件将保留原来的校验和。"
+
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py
 msgid "translator-credits"

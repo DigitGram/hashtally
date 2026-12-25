@@ -1822,6 +1822,57 @@ def test_files_the_list_does_not_name_are_found():
         assert core.unlisted_files(tmp, core.parse(out), out) == []  # one file: a download's checksum, the folder is not its business
 
 
+def test_missing_files_are_found_under_another_name_or_in_another_folder():
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, data in (("d/new.txt", b"one"), ("d/deep/two.txt", b"two"), ("d/twin1", b"same"), ("d/twin2", b"same"), ("d/other", b"other"),
+                           ("d/empty2", b""), ("d/secret", b"three")):
+            Path(tmp, name).parent.mkdir(parents=True, exist_ok=True)
+            Path(tmp, name).write_bytes(data)
+        os.chmod(Path(tmp, "d/secret"), 0)  # cannot be read: no reason to stop
+        gone = {"d/old.txt": b"one", "d/two.txt": b"two", "d/twin2.bak": b"same", "d/empty": b"", "d/gone": b"gone"}
+        missing = {i + 10: core.Entry("sha256", hashlib.sha256(data).hexdigest(), name) for i, (name, data) in enumerate(gone.items())}
+        files, read = sorted(str(f) for f in Path(tmp).rglob("*") if f.is_file()), []
+        moved = core.find_moved(missing, tmp, files, read.append)
+        # each file stands for one entry only; an empty file is like any other empty one, so its name has to fit
+        assert moved == {10: "d/new.txt", 11: "d/deep/two.txt", 12: "d/twin1"}, moved
+        read.clear()
+        assert core.find_moved({0: missing[11]}, tmp, files, read.append) == {0: "d/deep/two.txt"}
+        assert sum(read) == 3, read  # the file that kept its name comes first, and nothing is read after the last hit
+
+
+def test_a_hash_file_follows_what_a_check_found():
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, data in (("a", b"alpha"), ("moved", b"m"), ("gone", b"g"), ("changed", b"before")):
+            Path(tmp, name).write_bytes(data)
+        out = os.path.join(tmp, "SHA256SUMS")
+        core.write_hashfile([os.path.join(tmp, n) for n in ("a", "moved", "gone", "changed")], tmp, "sha256", out)
+        raw, old = core.read_hashfile(out), {e.name: e.digest for e in core.parse(out)}
+        os.utime(out, ns=(10**18, 10**18))
+        Path(tmp, "sub").mkdir()
+        os.rename(Path(tmp, "moved"), Path(tmp, "sub", "here"))
+        os.remove(Path(tmp, "gone"))
+        Path(tmp, "changed").write_bytes(b"after")
+        Path(tmp, "new").write_bytes(b"beta")
+        assert core.can_edit(out, raw, core.parse(out))
+        core.edit_hashfile(out, raw, {1: "sub/here"}, {2}, [os.path.join(tmp, "new")])
+        assert [(e.name, e.digest) for e in core.parse(out)] == [("a", old["a"]), ("sub/here", old["moved"]), ("changed", old["changed"]), ("new", B)]
+        assert os.stat(out).st_mtime_ns == 10**18  # "changed" still counts as changed for the next update
+        try:
+            core.edit_hashfile(out, raw, {}, {0}, [])  # the positions belong to the old list
+            raise AssertionError("a list that somebody else changed was written over")
+        except OSError:
+            assert len(core.parse(out)) == 4
+        core.edit_hashfile(out, core.read_hashfile(out), {}, {2}, [], checked=2 * 10**18)
+        assert os.stat(out).st_mtime_ns <= time.time_ns() + 10**9 and os.stat(out).st_mtime_ns != 10**18
+        raw = core.read_hashfile(out)
+        Path(out + ".asc").write_text("signature")
+        assert not core.can_edit(out, raw, core.parse(out))  # the signature would no longer fit
+        for text in (f"{A}  a\n{'0' * 32}  b\n", f"-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\n{A}  a\n-----BEGIN PGP SIGNATURE-----\n"):
+            other = Path(tmp, "OTHER")
+            other.write_text(text)
+            assert not core.can_edit(str(other), other.read_bytes(), core.parse(str(other))), text
+
+
 def test_a_hash_file_is_updated_with_what_is_new_or_changed():
     with tempfile.TemporaryDirectory() as tmp:
         for name, data in (("a.txt", b"alpha"), ("b.txt", b"beta"), ("gone.txt", b"x")):

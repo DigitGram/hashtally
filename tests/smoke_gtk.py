@@ -85,7 +85,7 @@ def wait(until, seconds=5):
 
 def order(window):
     """The groups of a verify page, top to bottom, by the name the window keeps them under."""
-    names = {window.hero: "hero", window.current_group: "slot", window.files_group: "files", window.signature_group: "signature", window.retry_btn: "retry"}
+    names = {window.hero: "hero", window.current_group: "slot", window.files_group: "files", window.signature_group: "signature", window.buttons: "retry"}
     child, seen = window.page.get_first_child(), []
     while child:
         if child.get_visible():
@@ -114,7 +114,7 @@ def counts_open_their_files(app):
     """Three lines count the files; a line with files opens them in a table of their own, filtered by its kind."""
     window = verify(app, f"{A}  gone.txt\n{A}  a.txt\n{'0' * 64}  b.txt\n".encode(), {"a.txt": b"alpha", "b.txt": b"alpha"})
     seen = [order(window), window.hero.title.get_label(), window.hero.detail.get_label().split(" · ")[0],
-            [(row.count.get_label(), row.get_sensitive()) for row in window.kind_rows.values()]]
+            [(row.count.get_label(), row.get_sensitive()) for row in window.kind_rows.values() if row.get_visible()]]
     window._open("bad")
     spin(0.2)
     seen += [window.detail.shown.get_n_items(), window.detail.tab_labels["bad"].get_label()]
@@ -136,7 +136,7 @@ def search_filters_the_files(app):
         detail._find()
         detail.entry.set_text(text)
         wait(lambda: detail.query == text.strip().lower())  # the entry waits for a pause in the typing
-        return detail.shown.get_n_items(), [label.get_label().split()[-1] for label in detail.tab_labels.values()], detail.nothing.get_visible()
+        return detail.shown.get_n_items(), [detail.tab_labels[kind].get_label().split()[-1] for kind in ("all", "ok", "missing", "bad")], detail.nothing.get_visible()
 
     seen = [look_for("BEACH"), look_for("2025/ "), look_for("nowhere")]
     detail.search.set_search_mode(False)
@@ -243,7 +243,7 @@ def import_asks_twice_and_only_then_fetches(app):
 def empty_lines_stay_grey(app):
     """A line that holds no file is grey and opens nothing."""
     window = verify(app, f"{A}  a.txt\n".encode(), {"a.txt": b"alpha"})
-    seen = [(row.count.get_label(), row.get_sensitive(), row.get_activatable()) for row in window.kind_rows.values()]
+    seen = [(row.count.get_label(), row.get_sensitive(), row.get_activatable()) for row in window.kind_rows.values() if row.get_visible()]
     discs = ["success" in window.kind_rows["ok"].badge.get_css_classes(), "warning" in window.kind_rows["missing"].badge.get_css_classes(),
              "error" in window.kind_rows["bad"].badge.get_css_classes()]
     window.destroy()
@@ -884,6 +884,59 @@ def unlisted_files_get_a_line_that_is_no_verdict(app):
     return (off, *seen) == (False, True, "2", "2 files match") or (off, *seen)
 
 
+def moved_files_are_found_and_the_list_follows(app):
+    """A search finds missing files under another name; the update corrects the list, and the window goes on with it without reading the files again."""
+    lines = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in
+                    (("d/a.txt", b"alpha"), ("d/old.txt", b"moved"), ("d/gone.txt", b"gone"), ("d/changed.txt", b"before")))
+    window = verify(app, lines.encode(), {"d/a.txt": b"alpha", "d/new.txt": b"moved", "d/extra.txt": b"extra", "d/changed.txt": b"after"})
+
+    def state():
+        return ({k: n for k, n in window.counts.items() if n}, len(window.unlisted), window.search_btn.get_visible(), window.update_btn.get_visible(), window.kind_rows["moved"].get_visible())
+    seen = [state()]
+    window.search_btn.emit("clicked")
+    busy = (window.cancel_btn.get_visible(), window.current.get_visible(), window.update_btn.get_visible(), window.retry_btn.get_sensitive())
+    wait(lambda: window.searched and not window.side)
+    seen += [busy, state()]
+    window._open("moved")
+    spin(0.2)
+    seen.append((window.detail.shown.get_n_items(), window.detail._file(window.rows[1])[0], window.detail.buttons["moved"].get_visible()))
+    window._ask_update()
+    dialog = window.get_visible_dialog()
+    seen.append((dialog.get_body(), [r.get_active() for r in switches(dialog)]))
+    dialog.close()
+    old = Path(window.tmp.name, "SUMS").stat().st_mtime_ns
+    window._update({1: "d/new.txt"}, list(window.unlisted), {2})
+    wait(lambda: not window.side)
+    names = [e.name for e in core.parse(str(Path(window.tmp.name, "SUMS")))]
+    seen += [state(), names, [row.name for row in window.rows], Path(window.tmp.name, "SUMS").stat().st_mtime_ns == old]  # one file differs: the list keeps its date
+    window.destroy()
+    new = ["d/a.txt", "d/new.txt", "d/changed.txt", "d/extra.txt"]
+    return seen == [({"ok": 1, "missing": 2, "bad": 1}, 0, True, True, False), (True, True, False, False),
+                    ({"ok": 1, "moved": 1, "missing": 1, "bad": 1}, 1, False, True, True), (1, "d/old.txt → d/new.txt", True),
+                    ("SUMS will then have 5 entries. 1 file with problems keeps its old checksum.", [True, True, False]),
+                    ({"ok": 3, "bad": 1}, 0, False, False, False), new, new, True] or seen
+
+
+def switches(widget):
+    """The Adw.SwitchRows below `widget`, top to bottom."""
+    child, found = widget.get_first_child(), []
+    while child:
+        found += [child] if isinstance(child, Adw.SwitchRow) else switches(child)
+        child = child.get_next_sibling()
+    return found
+
+
+def a_signed_list_is_not_edited(app):
+    """Changing a signed list would break its signature; one that is forged is not worth a search."""
+    sums = f"{A}  a.txt\n{A}  gone.txt\n".encode()
+    seen = []
+    for sig in (core.Signature("good", "AB12", "X", "A" * 40), core.Signature("bad", "AB12", "X", "A" * 40)):
+        window = verify(app, sums, {"a.txt": b"alpha", "SUMS.asc": b"x"}, sig, lambda w: w.outcome and w.sig)
+        seen.append((window.update_btn.get_visible(), window.search_btn.get_visible()))
+        window.destroy()
+    return seen == [(False, True), (False, False)] or seen
+
+
 def an_existing_hash_file_is_added_to(app):
     """The create window offers to add to an existing hash file, keeps its algorithm and writes only what is new."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -949,7 +1002,7 @@ def main():
                       names_that_are_no_utf8_open, thousands_never_freeze, none_found_is_the_problem, signature_comes_first,
                       bad_signature_takes_over, size_is_fixed, missing_files_show_in_the_ring, unchecked_signature_marks_the_green_ring, ring_parts_fit, compare_shows_the_verdict, a_date_on_the_clipboard_is_no_hash, a_slow_folder_never_freezes_the_create_window, many_checks_take_turns, cancel_does_not_wait_for_missing_files, a_list_and_its_signature_share_one_window, a_big_list_never_freezes_the_desktop,
                       the_update_notice_finds_the_window_that_is_open, a_failed_update_check_gives_the_button_back, autofill_says_where_it_came_from,
-                      unwritable_folder_stops_before_hashing, a_name_an_sfv_cannot_hold_keeps_the_options, start_window_offers_what_fits, start_window_asks_for_two_files_to_compare, every_mode_opens_its_window, a_window_without_checksums_closes, files_without_checksums_share_one_window, create_window_fits_its_page, question_fits_a_fresh_window, settings_tabs_fit_in_every_language, two_files_are_compared, speed_test_opens_its_window, unlisted_files_get_a_line_that_is_no_verdict, an_existing_hash_file_is_added_to, about_dialog_fills):
+                      unwritable_folder_stops_before_hashing, a_name_an_sfv_cannot_hold_keeps_the_options, start_window_offers_what_fits, start_window_asks_for_two_files_to_compare, every_mode_opens_its_window, a_window_without_checksums_closes, files_without_checksums_share_one_window, create_window_fits_its_page, question_fits_a_fresh_window, settings_tabs_fit_in_every_language, two_files_are_compared, speed_test_opens_its_window, unlisted_files_get_a_line_that_is_no_verdict, moved_files_are_found_and_the_list_follows, a_signed_list_is_not_edited, an_existing_hash_file_is_added_to, about_dialog_fills):
             if (result := check(app)) is not True:
                 failures.append(f"{check.__name__}: {result}")
         if not overwrite_is_confirmed(app):

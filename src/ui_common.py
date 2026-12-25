@@ -35,6 +35,7 @@ row.ht-mono .subtitle { font-family: monospace; font-size: 0.9em; }
 row.ht-empty { background-color: @window_bg_color; }
 .ht-tint-error, row.ht-tint-error { background: alpha(@error_color, 0.045); }
 .ht-tint-warning, row.ht-tint-warning { background: alpha(@warning_color, 0.045); }
+.ht-moved { color: @blue_3; }  /* found elsewhere: neither fine nor wrong; not the accent colour, see above */
 .ht-emblem { background: @window_bg_color; border-radius: 99px; padding: 3px; }
 .ht-badge { min-width: 34px; min-height: 34px; border-radius: 99px; background: alpha(currentColor, 0.14); }
 .ht-badge.ht-settled { color: @insensitive_fg_color; opacity: 0.55; }  /* nothing in it, and the check is over: further into the background */
@@ -63,6 +64,10 @@ class Job:
         self._total, self._done, self._last = max(total, 1), 0, 0.0
         self._on_progress = on_progress
         threading.Thread(target=self._run, args=(work, on_done), daemon=True).start()
+
+    def expect(self, total):
+        """For work that finds out itself how many bytes it has to read."""
+        self._total = max(total, 1)
 
     def progress(self, nbytes):
         """Per-chunk callback for core.hash_file; doubles as the cancellation point."""
@@ -193,7 +198,7 @@ class Ring(Gtk.Overlay):
         self.size, self.track = size, Arc()
         self.track.set_size_request(size, size)
         self.set_child(self.track)
-        self.arcs = {kind: Arc(kind) for kind in ("success", "error", "warning", "accent")}
+        self.arcs = {kind: Arc(kind) for kind in ("success", "ht-moved", "error", "warning", "accent")}
         self.gap = (Arc.WIDTH + 5) / (math.pi * (size - Arc.WIDTH))  # between two parts: both round caps plus 5 px, as a share of the circle
         self.label = Gtk.Label(css_classes=["title-2", "numeric"])
         self.icon = Gtk.Image(pixel_size=size * 2 // 5)
@@ -342,6 +347,7 @@ class Row(GObject.Object):
         super().__init__()
         self.name, self.size, self.entry = name, size, entry
         self.status, self.found = "waiting", None
+        self.moved = None  # the name it was found under elsewhere
 
 
 def size_text(row):

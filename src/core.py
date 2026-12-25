@@ -540,6 +540,19 @@ def _key(name, base=None):
     return os.path.relpath(os.path.join(base, name), base)
 
 
+def _signed_or_link(out):
+    return os.path.islink(out) or any(os.path.lexists(out + s) for s in SIG_SUFFIXES)  # a signature would not fit the new file
+
+
+def _one_algo(raw, entries):
+    """The algorithm all these entries share, or None if we could not write such a list again: it is clear-signed, holds lines that are
+    not checksums, or mixes algorithms."""
+    algos = {e.algo for e in entries}
+    if len(algos) != 1 or not algos <= set(ALGOS) or raw.startswith(_PGP_HEADER.encode()) or any(not e.digest for e in entries):
+        return None
+    return algos.pop()
+
+
 def plan_update(files, base, out):
     """What updating the hash file `out` with `files` would do, or None if it cannot be updated: it is a link, clear-signed,
     holds lines that are not checksums or more than one algorithm. A file is hashed when no entry names it or when it was changed or
@@ -547,17 +560,14 @@ def plan_update(files, base, out):
     copy of it made later hides an edit from before the copy. Upgrade if that bites."""
     stamp = time.time_ns()
     try:
-        if os.path.islink(out) or any(os.path.lexists(out + s) for s in SIG_SUFFIXES):  # a signature would not fit the new file
+        if _signed_or_link(out):
             return None
         raw = read_hashfile(out)
         entries = parse(out, raw)
         cutoff = os.stat(out).st_mtime_ns
     except OSError:
         return None
-    algos = {e.algo for e in entries}
-    if not entries or len(algos) != 1 or None in algos or algos - set(ALGOS) or raw.startswith(_PGP_HEADER.encode()):
-        return None
-    if any(not e.digest for e in entries):
+    if not (algo := _one_algo(raw, entries)):
         return None
     listed = {_key(e.name, base) for e in entries}
     todo, added, changed, unchanged = [], 0, 0, 0
@@ -584,7 +594,7 @@ def plan_update(files, base, out):
         else:
             unchanged += 1
     gone = sum(1 for e in entries if resolve(base, e.name) is None)
-    return Update(next(iter(algos)), entries, todo, added, changed, unchanged, gone, stamp)
+    return Update(algo, entries, todo, added, changed, unchanged, gone, stamp)
 
 
 def write_update(plan, base, out, drop_gone, progress=None):
@@ -617,7 +627,28 @@ def update_text(plan, prune=False):
     return " · ".join(parts)
 
 
-# --------------------------------------------------------------------------- unlisted files
+def can_edit(out, raw, entries):
+    """Can edit_hashfile change this hash file? `raw` and `entries`: what was read from it."""
+    return bool(_one_algo(raw, entries)) and not _signed_or_link(out) and os.access(os.path.dirname(out) or ".", os.W_OK)
+
+
+def edit_hashfile(out, raw, moved, gone, added, checked=None, progress=None):
+    """Change a hash file after a check: `moved` {position: new name} keeps the hash of a file that lies elsewhere now, the entries at the
+    positions in `gone` go, the files `added` are hashed and put at the end. `raw`: the bytes the positions belong to.
+    `checked`: when the check began, if every file passed. It becomes the date of the list, so the next update hashes what was changed
+    since. Without it the old date stays: a file that differs keeps its old hash here, and must still count as changed then."""
+    if read_hashfile(out) != raw:
+        raise OSError(_("The hash file was changed meanwhile. Please verify it again."))
+    base, entries = os.path.dirname(out), parse(out, raw)
+    algo, stamp = _one_algo(raw, entries), checked or os.stat(out).st_mtime_ns
+    names = [os.path.relpath(f, base) for f in added]
+    refuse_sfv_names(algo, [*moved.values(), *names])
+    lines = [_line(algo, moved.get(i, e.name), e.digest) for i, e in enumerate(entries) if i not in gone]
+    lines += [_line(algo, name, hash_file(f, [algo], progress)[algo]) for name, f in zip(names, added)]
+    _store(algo, lines, out, stamp)
+
+
+# --------------------------------------------------------------------------- unlisted and moved files
 
 def unlisted_files(base, entries, hashfile):
     """Files in the folders a hash file covers that it does not list, sorted: the files next to it if it lists any,
@@ -647,6 +678,36 @@ def unlisted_files(base, entries, hashfile):
                 if os.path.isfile(path := os.path.join(root, name)):
                     add(path)
     return sorted(found)
+
+
+def find_moved(missing, base, files, progress=None):
+    """Which of the `missing` entries {position: Entry} lie somewhere else now, as {position: name relative to `base`}: one of `files` has
+    the same content. Files that kept their name are read first, and reading stops once every entry is found."""
+    def last(name):
+        return name.replace("\\", "/").rpartition("/")[2]
+    names, wanted, found = {last(e.name) for e in missing.values()}, {}, {}
+    for i, e in missing.items():
+        if e.algo:
+            wanted.setdefault((e.algo, e.digest), []).append(i)
+    for path in sorted(files, key=lambda f: os.path.basename(f) not in names):
+        if not wanted:
+            break
+        name = os.path.basename(path)
+        if not file_size(path) and name not in names:  # all empty files are alike: only the name can tell
+            continue
+        try:
+            digests = hash_file(path, sorted({algo for algo, _digest in wanted}), progress)
+        except OSError:  # unreadable: it stays unlisted
+            continue
+        for key in digests.items():
+            if places := wanted.get(key):
+                i = next((i for i in places if last(missing[i].name) == name), places[0])
+                found[i] = os.path.relpath(path, base)
+                places.remove(i)
+                if not places:
+                    del wanted[key]
+                break
+    return found
 
 
 # --------------------------------------------------------------------------- comparing two files

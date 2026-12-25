@@ -27,6 +27,15 @@ the list, and below every top-level folder it lists a file in) but are not in it
 was made does not go unnoticed. It is a hint and has no say in the verdict. Other hash files and signatures are left out, and
 a list of a single file (a download's `.sha256`) never gets the row: its folder holds other things.
 
+**Moved files.** When files are missing, *Search* reads the files that are not in the list (in the same folders as above, whether or not
+that setting is on) and compares their content with the missing ones. A hit counts as *Moved*: its checksum matches, only its place or
+name is another. An empty file must also have kept its name, as all empty files are alike. The search is not offered for a list of a single file.
+
+**Update list.** After a check, *Update list …* writes what it found into the hash file: the new place of moved files (their checksums stay),
+the files that are not listed yet, and, only if you switch it on, the removal of missing files. A file that differs keeps its old
+checksum, so the next check reports it again. As with *Update* below, the list is written again as a plain one. The button is there only for a list of one algorithm that is not signed and lies
+in a folder you can write to. If the hash file was changed since the check, nothing is written.
+
 ## Create and compare
 
 - **Create** names the hash file after the selection: `name.sha256` for a single file or folder (a folder gives
