@@ -621,6 +621,29 @@ def test_the_extension_offers_only_what_fits_the_selection():
         assert nautilus_ext.entries_for([str(folder)], folder=True) == ["--create"]
 
 
+def test_a_package_installed_again_creates_the_entries_again():
+    def run(*argv):
+        with mock.patch.object(sys, "argv", ["hashtally", *argv]):
+            try:
+                hashtally.main()
+            except SystemExit as done:
+                assert done.code is None, done.code
+    with settings_sandbox():
+        run("--remove-scripts", "--forget")
+        assert not core.CONFIG_FILE.exists()  # a user who never started it gets no settings file from the removal
+        with mock.patch.object(core, "PACKAGED", True), mock.patch.object(core, "extension_available", lambda: True):
+            assert core.first_run_entries()
+            core.set_option("algorithm", "sha512")
+            run("--remove-scripts")  # by hand, the package stays: the next start does not bring them back
+            assert not core.first_run_entries()
+            core.set_option("extension", True)
+            run("--remove-scripts", "--forget")
+            assert not core.EXTENSION_FILE.exists() and not core.MENU_FILE.parent.exists() and not list(core.SCRIPTS_DIR.glob("*"))
+            core.set_option("extension", False)
+            run("--remove-scripts", "--forget")
+            assert core.first_run_entries() and len(list(core.SCRIPTS_DIR.iterdir())) == 4 and core.load_config()["algorithm"] == "sha512"
+
+
 def test_with_the_extension_on_the_scripts_folder_stays_empty_and_back():
     with settings_sandbox(), mock.patch.object(core, "extension_available", lambda: True):
         assert core.set_option("extension", True) is None

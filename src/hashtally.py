@@ -42,6 +42,7 @@ def main():
     parser.add_argument("--force", action="store_true", help="with --create in a terminal: replace an existing hash file")
     parser.add_argument("--update", action="store_true", help="with --create in a terminal: add the new and changed files to an existing hash file")
     parser.add_argument("--prune", action="store_true", help="with --update: also drop the entries of files that no longer exist")
+    parser.add_argument("--forget", action="store_true", help=argparse.SUPPRESS)  # with --remove-scripts, for the .deb: installed again, its first start creates the entries again
     parser.add_argument("--version", action="version", version=f"HashTally {core.__version__}")
     args = parser.parse_args()
     if args.prune and not args.update:
@@ -53,7 +54,10 @@ def main():
     i18n.set_language(cfg["language"])
     core.sync_entries()  # python3-nautilus gone since the last start: back to the Scripts entries
     if args.mode in ("install-scripts", "remove-scripts"):
-        sys.exit(core.install_scripts(remove_only=args.mode == "remove-scripts"))  # an error text, or None
+        error = core.install_scripts(remove_only=args.mode == "remove-scripts")
+        if args.forget and core.load_config()["integrated"]:
+            core.set_option("integrated", False)
+        sys.exit(error)  # a text, or None
 
     paths = [os.path.abspath(f) for f in args.files]
     mode = args.mode or ("verify" if paths else "start")

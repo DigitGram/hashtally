@@ -60,6 +60,20 @@ jobs:
           ls "$HOME/.local/share/nautilus/scripts"/HashTally* >/dev/null
       - name: remove and purge leave nothing behind
         run: |
+          useradd -m ann
+          runuser -u ann -- env -i HOME=/home/ann python3 -B - <<'PY'
+          import sys
+          sys.path.insert(0, "/usr/share/hashtally")
+          import core
+          assert core.first_run_entries() and core.set_option("algorithm", "sha512") is None
+          assert core._apply_extension(True) is None and core.EXTENSION_FILE.exists()
+          core.SCRIPTS_DIR.joinpath("mine").write_text("a script of the user")
+          PY
+          apt-get remove -y hashtally
+          test "$(find /home/ann/.local /home/ann/.config -type f ! -path '*/.config/hashtally/*')" = /home/ann/.local/share/nautilus/scripts/mine
+          apt-get install -y --no-install-recommends "$RUNNER_TEMP"/hashtally_*_all.deb  # installed again: the entries come back, the settings are kept
+          runuser -u ann -- env -i HOME=/home/ann python3 -B -c "import sys; sys.path.insert(0, '/usr/share/hashtally'); import core; assert core.load_config()['algorithm'] == 'sha512' and core.first_run_entries()"
+          test "$(find /home/ann/.local/share/nautilus/scripts -name 'HashTally: *' | wc -l)" = 4
           apt-get remove -y hashtally
           test ! -e /usr/share/hashtally
           test ! -e /usr/bin/hashtally
