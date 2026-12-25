@@ -84,8 +84,9 @@ def verify_windows(app, paths):
 
 
 def _windows_for(app, looks):
-    """A window per hash file. Files without checksums share one: a few hundred photos sent here by a slip in the
-    Scripts menu must not open a window each."""
+    """A window per hash file, also if its signature was selected with it. Files without checksums share one: a few hundred photos sent here
+    by a slip in the Scripts menu must not open a window each."""
+    looks = {look[0]: look for look in looks}.values()
     windows = [SignedFileWindow(app, path, signed) if signed else VerifyWindow(app, path, found) for path, found, signed in looks]
     empty = [window for window in windows if window.job is None]  # ended on "No checksums found" or "Cannot read file"
     if len(empty) < 2:
