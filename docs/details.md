@@ -40,7 +40,7 @@ whether they are identical (`hashtally --compare-files a b` in a terminal). The 
 
 **Update.** If the hash file you are about to create exists and is a plain list of one algorithm (not clear-signed, not a link),
 the window offers *Update* next to *Overwrite*. An update hashes only files that no entry names yet and files that were changed or put in place since the
-hash file was written (so an older version restored from a backup counts, and after copying the whole folder every file does); every other entry stays as it is and is **not checked again**, so use Verify for that. The file keeps its
+hash file was written (so an older version restored from a backup counts, and after copying the whole folder every file does). Every other entry stays as it is and is **not checked again**, so use Verify for that. Use it too after replacing a folder by renaming another one: its files keep their dates, so an update does not notice. The file keeps its
 algorithm. Entries of files that no longer exist stay unless you switch on *Remove entries of deleted files*. The file is written again as a plain list: comments and the BSD style are not kept. It is not offered for a list with a detached signature next to it. The hash file does
 not store dates, so its own date is the cut-off: a copy of it made later hides an edit made before the copy. In a terminal:
 `hashtally --create --update` (and `--prune`).
@@ -115,7 +115,7 @@ a later block).
 
 ## Limits
 
-A hash file may have up to 256 MiB, enough for about a million files. Two windows check at the same time; further ones wait for their turn.
+A hash file can be up to 256 MiB, enough for about a million files. Two windows check at the same time; further ones wait for their turn.
 
 Files hands individually selected files to a script in one environment variable, which Linux caps at 128 KiB (about
 1,500 files of typical path length). Beyond that the entry silently does not start; select the folder instead, which has no limit.
