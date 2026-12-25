@@ -104,6 +104,10 @@ msgstr "恢复为默认值。"
 msgid "Calculating hashes …"
 msgstr "正在计算哈希值 …"
 
+#: src/ui_create.py
+msgid "Looking for files …"
+msgstr "正在查找文件 …"
+
 #: src/ui_gtk.py
 msgid "Cancel"
 msgstr "取消"

@@ -12,7 +12,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 
 import core
 from i18n import _, _n
-from ui_common import BaseWindow, column_page, FilesDialog, group, Hero, ICONS, Job, progress_page, short_path, show_in_folder, status_page, warning_dialog
+from ui_common import BaseWindow, column_page, FilesDialog, group, Hero, ICONS, Job, progress_page, short_path, show_in_folder, soon, status_page, warning_dialog
 
 class CreateWindow(BaseWindow):
     """Options page (algorithm, file name, folder), then a progress page, then a "done" page."""
@@ -21,16 +21,30 @@ class CreateWindow(BaseWindow):
         super().__init__(app, _("Create hash file"), size=(520, 600))
         self.paths, self.name_edited, self.base_edited = paths, False, False
         self.plan, self.syncing, self.summary = None, False, None  # the update the target file allows; a toggle set by us; what an update did
-        try:
-            self.files = core.collect_files(paths)
-        except OSError as exc:  # e.g. a folder we may not read: better no hash file than an incomplete one
-            self.show_page("error", status_page("dialog-error-symbolic", _("Error"), str(exc)))
-            return
+        self.files, self.exists, self.asked = [], False, 0  # asked: counts the looks at the target, only the last one's answer matters
+        hero = Hero()
+        hero.set_valign(Gtk.Align.CENTER)
+        hero.ring.show([("accent", 0.25)], "")
+        hero.set(_("Looking for files …"))
+        self.show_page("looking", hero)
 
+        def look():
+            files = core.collect_files(paths)
+            return files, core.total_size(files)
+        soon(look, self._found)  # a big folder or a network share takes seconds
+
+    def _found(self, found, error):
+        """The files are known: the options page."""
+        if not self.get_application():  # closed meanwhile
+            return
+        if error:  # e.g. a folder we may not read: better no hash file than an incomplete one
+            self.show_page("error", status_page("dialog-error-symbolic", _("Error"), str(error)))
+            return
+        self.files, self.size = found
         hero = Hero()
         hero.ring.show([], icon="document-new-symbolic")
         hero.set(_n("{n} file, {size}", "{n} files, {size}", len(self.files)).format(
-            n=len(self.files), size=core.human_size(core.total_size(self.files))))
+            n=len(self.files), size=core.human_size(self.size)))
         listing = Gtk.Button(label=_("Show files"), halign=Gtk.Align.CENTER, css_classes=["flat"])
         listing.connect("clicked", lambda b: FilesDialog(self.files, self.base, _("Selected files")).present(self))
         hero.append(listing)
@@ -60,7 +74,7 @@ class CreateWindow(BaseWindow):
         self.update_row = Adw.ComboRow(title=_("File already exists"), model=Gtk.StringList.new([_("Update"), _("Overwrite")]),
                                        tooltip_text=_("Only files that are new or changed since the hash file was written are hashed. "
                                                       "The other entries are kept as they are and are not checked again."))
-        self.update_row.connect("notify::selected", lambda *a: self._name_changed())
+        self.update_row.connect("notify::selected", self._show_target)
         self.drop_row = Adw.SwitchRow(title=_("Remove entries of deleted files"))
         self.update_group = group(self.update_row, self.drop_row)
         self.update_group.set_visible(False)
@@ -97,7 +111,10 @@ class CreateWindow(BaseWindow):
         if not self.base_edited:  # a folder the user picked stays, like the file name below
             self.base = base
         if not self.name_edited:  # keep the user's own file name when switching algorithm
+            asked = self.asked
             self.name.set_text(core.shown(default))  # shortcut: a name that is no UTF-8 names the hash file with U+FFFD; its lines keep the real bytes
+            if self.asked != asked:  # the new text has looked at the target already
+                return
         self._name_changed()
 
     def _choose_folder(self, *args):
@@ -114,11 +131,25 @@ class CreateWindow(BaseWindow):
             self._name_changed()
 
     def _name_changed(self, *args):
-        name = self.name.get_text().strip()
+        """Another target: if it exists, the files are compared with its list, which takes seconds for a big folder."""
+        name, self.plan = self.name.get_text().strip(), None
         self.name_edited = name != core.shown(core.default_target(self.paths, self._algo())[1])
-        out = os.path.join(self.base, name)
-        exists = os.path.lexists(out)  # a dangling link too: it is replaced
-        self.plan = core.plan_update(self.files, self.base, out) if exists and name not in ("", ".", "..") else None
+        base, out = self.base, os.path.join(self.base, name)
+        self.usable = bool(self.files) and name not in ("", ".", "..") and "/" not in name
+        self.exists = os.path.lexists(out)  # a dangling link too: it is replaced
+        self.asked += 1
+        if self.exists and self.usable:
+            self.start_btn.set_sensitive(False)  # until it is known whether the list can be updated
+            soon(lambda: core.plan_update(self.files, base, out), lambda plan, _error, asked=self.asked: self._planned(asked, plan))
+        else:
+            self._show_target()
+
+    def _planned(self, asked, plan):
+        if asked == self.asked and self.get_application():  # else another name was typed or the window closed meanwhile
+            self.plan = plan
+            self._show_target()
+
+    def _show_target(self, *args):
         updating = self._updating()
         self.update_group.set_visible(self.plan is not None)
         self.drop_row.set_visible(updating and self.plan.gone > 0)
@@ -132,8 +163,8 @@ class CreateWindow(BaseWindow):
         if self.plan:
             GLib.idle_add(self.grow, 16)  # once the rows have their text
         self.start_btn.set_label(_("Update") if updating else _("Create"))
-        self.location.set_subtitle(short_path(self.base) + ("\n" + _("⚠ File exists and will be overwritten") if exists and not updating else ""))
-        self.start_btn.set_sensitive(bool(self.files) and name not in ("", ".", "..") and "/" not in name)
+        self.location.set_subtitle(short_path(self.base) + ("\n" + _("⚠ File exists and will be overwritten") if self.exists and not updating else ""))
+        self.start_btn.set_sensitive(self.usable)
 
     def _start(self, *args):
         try:
@@ -154,7 +185,7 @@ class CreateWindow(BaseWindow):
     def _create(self, out):
         algo, self.out = self._algo(), out
         self.toolbar.set_reveal_bottom_bars(False)
-        total = core.total_size(self.files)
+        total = self.size
         page, show = progress_page(_("Calculating hashes …"), total, self.cancel)
         self.show_page("progress", page)
         self.job = Job(total, lambda job: core.write_hashfile(self.files, self.base, algo, self.out, job.progress),

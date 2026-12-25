@@ -104,6 +104,10 @@ msgstr "Повернення до типових значень."
 msgid "Calculating hashes …"
 msgstr "Обчислення хешів …"
 
+#: src/ui_create.py
+msgid "Looking for files …"
+msgstr "Пошук файлів …"
+
 #: src/ui_gtk.py
 msgid "Cancel"
 msgstr "Скасувати"

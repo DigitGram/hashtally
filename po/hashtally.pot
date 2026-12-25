@@ -106,6 +106,10 @@ msgstr ""
 msgid "Calculating hashes …"
 msgstr ""
 
+#: src/ui_create.py
+msgid "Looking for files …"
+msgstr ""
+
 #: src/ui_gtk.py
 msgid "Cancel"
 msgstr ""

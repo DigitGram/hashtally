@@ -104,6 +104,10 @@ msgstr "既定値に戻します。"
 msgid "Calculating hashes …"
 msgstr "ハッシュを計算中 …"
 
+#: src/ui_create.py
+msgid "Looking for files …"
+msgstr "ファイルを探しています …"
+
 #: src/ui_gtk.py
 msgid "Cancel"
 msgstr "キャンセル"

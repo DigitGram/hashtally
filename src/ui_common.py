@@ -83,6 +83,30 @@ class Job:
         GLib.idle_add(on_done, result, error)
 
 
+def soon(work, on_done, patience=0.15):
+    """Runs `work()` in a thread and gives `on_done(result, error)` what came out: at once if it takes no longer than `patience`
+    seconds, so quick work needs no waiting page; else later from the main loop, so slow work never freezes the window."""
+    outcome, finished = [], threading.Event()
+
+    def run():
+        try:
+            outcome.extend((work(), None))
+        except Exception as exc:  # noqa: BLE001 - the window shows it
+            outcome.extend((None, exc))
+        finished.set()
+
+    def look():
+        if not finished.is_set():
+            return GLib.SOURCE_CONTINUE
+        on_done(*outcome)
+        return GLib.SOURCE_REMOVE
+    threading.Thread(target=run, daemon=True).start()
+    if finished.wait(patience):
+        on_done(*outcome)
+    else:
+        GLib.timeout_add(50, look)
+
+
 # --------------------------------------------------------------------------- shared widgets
 
 def status_page(icon, title, description=""):

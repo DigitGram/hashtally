@@ -104,6 +104,10 @@ msgstr "Zurück zu den Standardwerten."
 msgid "Calculating hashes …"
 msgstr "Berechne Hashes …"
 
+#: src/ui_create.py
+msgid "Looking for files …"
+msgstr "Dateien werden gesucht …"
+
 #: src/ui_gtk.py
 msgid "Cancel"
 msgstr "Abbrechen"

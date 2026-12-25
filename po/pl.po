@@ -104,6 +104,10 @@ msgstr "Przywraca wartości domyślne."
 msgid "Calculating hashes …"
 msgstr "Obliczanie skrótów …"
 
+#: src/ui_create.py
+msgid "Looking for files …"
+msgstr "Wyszukiwanie plików …"
+
 #: src/ui_gtk.py
 msgid "Cancel"
 msgstr "Anuluj"

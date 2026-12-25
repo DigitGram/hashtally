@@ -104,6 +104,10 @@ msgstr "Revenir aux valeurs par défaut."
 msgid "Calculating hashes …"
 msgstr "Calcul des empreintes …"
 
+#: src/ui_create.py
+msgid "Looking for files …"
+msgstr "Recherche des fichiers …"
+
 #: src/ui_gtk.py
 msgid "Cancel"
 msgstr "Annuler"
