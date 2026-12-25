@@ -67,7 +67,7 @@ class CompareWindow(BaseWindow):
             self.show_page("error", status_page("dialog-error-symbolic", _("Error"), str(error)))
             return
         self.digests, self.hash_rows = digests, {}
-        self.icon, self.details = self._file_details()
+        self.icon, self.details = file_details(self.path)
         self.hero = Hero()
         self.entry = Adw.EntryRow(title=_("Paste expected hash"))
         paste = Gtk.Button(icon_name="edit-paste-symbolic", valign=Gtk.Align.CENTER, css_classes=["flat"],
@@ -83,9 +83,6 @@ class CompareWindow(BaseWindow):
         self.show_page("result", column_page(self.hero, field, hashes)[1])
         self._compare()
         self._autofill()
-
-    def _file_details(self):
-        return file_details(self.path)
 
     def _hash_row(self, algo, digest):
         """One line: algorithm, the hash in blocks (four to a line, the copy button takes it whole), and a check

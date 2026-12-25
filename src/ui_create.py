@@ -58,9 +58,6 @@ class CreateWindow(BaseWindow):
             button.connect("toggled", lambda b, key=key: b.get_active() and not self.syncing and self._algo_changed(key))
             choice.append(button)
             self.algo_buttons[key] = button
-        if not any(b.get_active() for b in self.algo_buttons.values()):  # a default from an older version that is gone
-            algo = "sha256"
-            self.algo_buttons[algo].set_active(True)
 
         self.name = Adw.EntryRow(title=_("Hash file name"))
         self.name.connect("changed", self._name_changed)

@@ -13,12 +13,11 @@ from pathlib import Path
 
 MENU_FILE = Path(os.environ.get("XDG_DATA_HOME") or "~/.local/share").expanduser() / "hashtally" / "menu.json"
 HASHFILE_NAME = re.compile(r"sums|sum\.txt$|\.(?:sha\d+|md5|sfv)(?:sum)?$")  # the same as core._HASHFILE_NAME (a test compares them)
-ORDER = ("--create", "--compare", "--compare-files", "--verify")  # the order of the Scripts entries
 
 
 def entries_for(paths, folder=False):
     """The flags of the entries that fit the selection `paths` (local paths): "--create" for any item, "--compare" for one file,
-    "--compare-files" for two, "--verify" when every one is a hash file. `folder`: no selection, the open folder itself."""
+    "--compare-files" for two, "--verify" when every one is a hash file, in the order of the Scripts entries. `folder`: no selection, the open folder itself."""
     if not paths:
         return []
     if folder:
@@ -31,7 +30,7 @@ def entries_for(paths, folder=False):
         flags.append("--compare-files")
     if len(files) == len(paths) and all(HASHFILE_NAME.search(os.path.basename(p).lower()) for p in paths):
         flags.append("--verify")
-    return [flag for flag in ORDER if flag in flags]
+    return flags
 
 
 def start(launcher, flag, paths):

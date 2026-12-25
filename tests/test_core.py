@@ -2049,7 +2049,7 @@ def test_the_extension_survives_a_bad_menu_file_and_shows_a_plain_underscore():
         for text in ("[]", "{}", "not json", '{"name": 1, "labels": []}'):
             Path(tmp, "menu.json").write_text(text)
             assert menu._menu([target]) == [], text
-        Path(tmp, "menu.json").write_text(json.dumps({"launcher": "/bin/true", "name": "My_sums", "labels": {f: f for f in nautilus_ext.ORDER}}))
+        Path(tmp, "menu.json").write_text(json.dumps({"launcher": "/bin/true", "name": "My_sums", "labels": {f: f for f in core.SCRIPT_ACTIONS}}))
         items = menu._menu([target])
         assert [i.props.label for i in items] == ["My__sums"]  # "__" is a plain underscore in a GTK menu
 
