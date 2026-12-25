@@ -865,6 +865,10 @@ msgstr "查找"
 msgid "Moved"
 msgstr "已移动"
 
+#: src/ui_common.py
+msgid "Show"
+msgstr "显示"
+
 #: src/ui_verify.py
 msgid "Update list …"
 msgstr "更新列表 …"

@@ -865,6 +865,10 @@ msgstr "検索"
 msgid "Moved"
 msgstr "移動済み"
 
+#: src/ui_common.py
+msgid "Show"
+msgstr "表示"
+
 #: src/ui_verify.py
 msgid "Update list …"
 msgstr "一覧を更新 …"

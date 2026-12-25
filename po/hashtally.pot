@@ -875,6 +875,10 @@ msgstr ""
 msgid "Moved"
 msgstr ""
 
+#: src/ui_common.py
+msgid "Show"
+msgstr ""
+
 #: src/ui_verify.py
 msgid "Update list …"
 msgstr ""

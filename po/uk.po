@@ -881,6 +881,10 @@ msgstr "Шукати"
 msgid "Moved"
 msgstr "Переміщені"
 
+#: src/ui_common.py
+msgid "Show"
+msgstr "Показати"
+
 #: src/ui_verify.py
 msgid "Update list …"
 msgstr "Оновити список …"

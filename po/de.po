@@ -873,6 +873,10 @@ msgstr "Suchen"
 msgid "Moved"
 msgstr "Verschoben"
 
+#: src/ui_common.py
+msgid "Show"
+msgstr "Anzeigen"
+
 #: src/ui_verify.py
 msgid "Update list …"
 msgstr "Liste aktualisieren …"

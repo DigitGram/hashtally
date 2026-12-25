@@ -380,7 +380,7 @@ class VerifyWindow(BaseWindow):
         self.sig = self.sig_row = self.outcome = self.ended = None  # gpg's verdict, its row, how the job ended and, once listed, the check: "done", "cancelled" or the exception
         self.signature_args = core.signature_args(hashfile, self.raw)
         self.editable = core.can_edit(hashfile, self.raw, self.entries)
-        self.searched = False  # the moved files were looked for
+        self.searched = self.told = False  # the moved files were looked for; the end of the check was announced
         self.side = False  # a _side_job runs
         self.started, self.waiting = time.monotonic(), False  # waiting: for the checks of other windows
         self._build_page()
@@ -501,7 +501,7 @@ class VerifyWindow(BaseWindow):
         self.at = self.outcome = self.ended = None
         for row in self.kind_rows.values():
             row.settled = False
-        self.started, self.searched = time.monotonic(), False
+        self.started, self.searched, self.told = time.monotonic(), False, False
         self._busy(True)
         self._show_counts()
         self._progressed(0)
@@ -588,6 +588,7 @@ class VerifyWindow(BaseWindow):
         self.current.set_subtitle("")
         self.current.set_tooltip_text(None)
         self.file_bar.set_fraction(0)
+        started = time.monotonic()
 
         def ended(result, error):
             self.side = False
@@ -598,6 +599,8 @@ class VerifyWindow(BaseWindow):
             elif error != "cancelled":
                 self.toast(core.shown(str(error)))
             self._show_result()
+            if error != "cancelled":
+                self.announce(self.hero.title.get_label(), os.path.basename(self.hashfile), time.monotonic() - started)
 
         def turn(job):
             with my_turn(job):
@@ -759,3 +762,6 @@ class VerifyWindow(BaseWindow):
         self.hero.ring.show(parts, figure, icon, plain=distrusted, emblem=emblem)
         self.hero.set(title, "\n".join(lines + details))
         self.grow()
+        if self.outcome != "cancelled" and not self.told:
+            self.told = True
+            self.announce(title, os.path.basename(self.hashfile), self.spent)

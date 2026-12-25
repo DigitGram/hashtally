@@ -2,6 +2,7 @@
 # Copyright (C) 2026 DigitGram
 # ruff: noqa: E402
 """Shared parts of the GTK front end: constants, formatters, widgets (Ring, Hero) and BaseWindow."""
+import contextlib
 import math
 import os
 import re
@@ -681,6 +682,48 @@ def weekly_update_check(app):
     threading.Thread(target=work, daemon=True).start()
 
 
+NOTIFICATIONS = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications")
+
+
+class Notice:
+    """A notification that brings `window` to the front when it is clicked. Not Gio.Notification: its click goes to the application's
+    bus name, and HashTally has none, as every start is a process of its own."""
+
+    def __init__(self, window, title, body):
+        self.window, self.id, self.signals = window, None, []
+        try:
+            self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        except GLib.Error:
+            return
+        for signal in ("ActivationToken", "ActionInvoked"):
+            self.signals.append(self.bus.signal_subscribe(NOTIFICATIONS[0], NOTIFICATIONS[2], signal, NOTIFICATIONS[1], None, 0, self._answered))
+        window.connect("unrealize", self._withdraw)  # closed: a click could bring nothing back
+        text = GLib.Variant("(susssasa{sv}i)", ("HashTally", 0, APP_ID, title, GLib.markup_escape_text(body), ["default", _("Show")],
+                                                {"desktop-entry": GLib.Variant("s", APP_ID)}, -1))
+        self.bus.call(*NOTIFICATIONS, "Notify", text, GLib.VariantType("(u)"), 0, -1, None, self._sent)
+
+    def _sent(self, bus, result):
+        with contextlib.suppress(GLib.Error):  # no notification service here
+            self.id = bus.call_finish(result).unpack()[0]
+
+    def _answered(self, _bus, _sender, _path, _interface, signal, values):
+        number, word = values.unpack()
+        if number != self.id:
+            return
+        if signal == "ActivationToken":  # comes first: Wayland lets only its holder take the focus
+            self.window.set_startup_id(word)
+        else:
+            self.window.present()
+
+    def _withdraw(self, *args):
+        for signal in self.signals:
+            self.bus.signal_unsubscribe(signal)
+        if self.id is not None:
+            self.bus.call(*NOTIFICATIONS, "CloseNotification", GLib.Variant("(u)", (self.id,)), None, 0, -1, None, None)
+            with contextlib.suppress(GLib.Error):
+                self.bus.flush_sync()  # with its last window the program ends, and would take the call along
+
+
 class BaseWindow(Adw.ApplicationWindow):
     """Header bar plus a page stack; cancels the running job when the window closes."""
 
@@ -762,6 +805,11 @@ class BaseWindow(Adw.ApplicationWindow):
         if not self.is_maximized():
             self.set_default_size(width, max(height, self.page_height(extra)))
         return GLib.SOURCE_REMOVE
+
+    def announce(self, title, body, spent):
+        """Work of `spent` seconds is over: a notification if nobody is looking. Quick work needs none, it ends before the user turns away."""
+        if spent >= 5 and not self.is_active():
+            Notice(self, title, core.shown(body))
 
     def toast(self, text):
         self.toasts.add_toast(Adw.Toast(title=text, use_markup=False))  # an error text may hold a path with "&"

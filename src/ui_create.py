@@ -3,6 +3,7 @@
 # ruff: noqa: E402
 """CreateWindow: pick an algorithm and write a new hash file for the selected files."""
 import os
+import time
 
 import gi
 
@@ -185,6 +186,7 @@ class CreateWindow(BaseWindow):
         total = self.size
         page, show = progress_page(_("Calculating hashes …"), total, self.cancel)
         self.show_page("progress", page)
+        self.started = time.monotonic()
         self.job = Job(total, lambda job: core.write_hashfile(self.files, self.base, algo, self.out, job.progress),
                        show, self._created)
 
@@ -195,18 +197,21 @@ class CreateWindow(BaseWindow):
         total = sum(core.file_size(f) or 0 for f, _key in plan.todo)
         page, show = progress_page(_("Calculating hashes …"), total, self.cancel)
         self.show_page("progress", page)
+        self.started = time.monotonic()
         self.job = Job(total, lambda job: core.write_update(plan, self.base, out, drop, job.progress), show, self._created)
 
     def _created(self, _count, error):
         if error == "cancelled":
             self.close()
             return
+        name, spent = core.shown(os.path.basename(self.out)), time.monotonic() - self.started
         if error:
             self.show_page("done", status_page("dialog-error-symbolic", _("Error"), str(error)))
+            self.announce(_("Error"), name, spent)
             return
         hero = Hero()
         hero.ring.show([("success", 1)], icon=ICONS["success"])
-        name = core.shown(os.path.basename(self.out))
+        self.announce(_("Hash file updated") if self.summary else _("Hash file created"), name, spent)
         hero.set(_("Hash file updated") if self.summary else _("Hash file created"), name + (f"\n{self.summary}" if self.summary else ""))
         folder = Gtk.Button(label=_("Show in folder"), css_classes=["pill"])
         folder.connect("clicked", lambda b: show_in_folder(self, self.out))

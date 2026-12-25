@@ -37,6 +37,7 @@ checksum, so the next check reports it again. As with *Update* below, the list i
 in a folder you can write to. If the hash file was changed since the check, nothing is written.
 
 **Long checks.** While a window reads files, the computer does not suspend by itself (the screen may still turn off; the terminal mode leaves this to you).
+If the work took five seconds or more and the window is not in front when it ends, a notification gives the verdict; a click on it brings the window back.
 
 ## Create and compare
 
