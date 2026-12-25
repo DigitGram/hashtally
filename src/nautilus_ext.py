@@ -8,6 +8,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 MENU_FILE = Path(os.environ.get("XDG_DATA_HOME") or "~/.local/share").expanduser() / "hashtally" / "menu.json"
@@ -31,6 +32,18 @@ def entries_for(paths, folder=False):
     if len(files) == len(paths) and all(HASHFILE_NAME.search(os.path.basename(p).lower()) for p in paths):
         flags.append("--verify")
     return [flag for flag in ORDER if flag in flags]
+
+
+def start(launcher, flag, paths):
+    """Starts the program with the files as standard input: a command line holds only some ten thousand. By way of a temp file,
+    as a pipe could make Files wait."""
+    try:
+        with tempfile.TemporaryFile() as names:
+            names.write(b"\0".join(map(os.fsencode, paths)))
+            names.seek(0)
+            subprocess.Popen([launcher, flag, "--stdin"], stdin=names, start_new_session=True)
+    except OSError:
+        pass  # the program is gone (package removed) or the disk is full: nothing to start
 
 
 try:
@@ -59,18 +72,11 @@ if Nautilus:
                 top.set_submenu(sub)
                 for flag in flags:
                     item = Nautilus.MenuItem(name=f"HashTally::{flag.lstrip('-')}", label=str(config["labels"][flag]))
-                    item.connect("activate", lambda _item, flag=flag: self._run(config["launcher"], flag, paths))
+                    item.connect("activate", lambda _item, flag=flag: start(config["launcher"], flag, paths))
                     sub.append_item(item)
                 return [top]
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
                 return []  # not written yet, from another version or edited by hand: no entries rather than an error at every right click
-
-        @staticmethod
-        def _run(launcher, flag, paths):
-            try:
-                subprocess.Popen([launcher, flag, "--", *paths], start_new_session=True)
-            except OSError:
-                pass  # the program is gone (package removed): nothing to start
 
         @staticmethod
         def _local(file_info):

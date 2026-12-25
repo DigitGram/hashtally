@@ -621,6 +621,23 @@ def test_the_extension_offers_only_what_fits_the_selection():
         assert nautilus_ext.entries_for([str(folder)], folder=True) == ["--create"]
 
 
+def test_the_extension_hands_over_any_number_of_files():
+    with tempfile.TemporaryDirectory() as tmp:
+        launcher, out = Path(tmp, "launcher"), Path(tmp, "out")
+        launcher.write_text(f'#!/bin/sh\ncat > "{out}.part"; echo "$@" >> "{out}.part"; mv "{out}.part" "{out}"\n')
+        launcher.chmod(0o755)
+        paths = [f"/{'x' * 80}{n}" for n in range(40_000)] + ["/two\nlines", "/caf\udce9"]
+        nautilus_ext.start(str(launcher), "--create", paths)
+        end = time.monotonic() + 10
+        while not out.exists() and time.monotonic() < end:
+            time.sleep(0.02)
+        assert out.read_bytes() == b"\0".join(map(os.fsencode, paths)) + b"--create --stdin\n"
+        nautilus_ext.start(str(launcher) + "-gone", "--create", [])  # must not raise inside Files
+        names = io.TextIOWrapper(io.BytesIO(b"\0".join(map(os.fsencode, paths))))
+        with mock.patch.object(sys, "stdin", names):
+            assert run_main(["--create", "--stdin"], tty=False)[2] == [("create", paths)]
+
+
 def test_a_package_installed_again_creates_the_entries_again():
     def run(*argv):
         with mock.patch.object(sys, "argv", ["hashtally", *argv]):

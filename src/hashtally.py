@@ -42,9 +42,12 @@ def main():
     parser.add_argument("--force", action="store_true", help="with --create in a terminal: replace an existing hash file")
     parser.add_argument("--update", action="store_true", help="with --create in a terminal: add the new and changed files to an existing hash file")
     parser.add_argument("--prune", action="store_true", help="with --update: also drop the entries of files that no longer exist")
+    parser.add_argument("--stdin", action="store_true", help="read the files from standard input, separated by zero bytes: the Files extension's way, as the length of a command line is limited")
     parser.add_argument("--forget", action="store_true", help=argparse.SUPPRESS)  # with --remove-scripts, for the .deb: installed again, its first start creates the entries again
     parser.add_argument("--version", action="version", version=f"HashTally {core.__version__}")
     args = parser.parse_args()
+    if args.stdin:
+        args.files += [os.fsdecode(name) for name in sys.stdin.buffer.read().split(b"\0") if name]
     if args.prune and not args.update:
         parser.error("--prune only works together with --update")  # not silently ignored: the entries would stay
     if args.strict and (args.gui or args.mode != "verify" and (args.mode or not args.files)):
