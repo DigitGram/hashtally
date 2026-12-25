@@ -356,7 +356,7 @@ def _first_signature(status):
                 fields = rest.split()
                 signer = ""
                 fingerprint = fields[-1] if len(fields) > 6 and fields[-1] != "-" else ""  # "-": the signature names no fingerprint
-        elif word == "VALIDSIG" and not fingerprint:
+        elif word == "VALIDSIG" and not fingerprint and verdict != "nokey":  # not that of another signature
             fields = rest.split()  # the last field is the primary key, the one publishers print
             fingerprint = fields[9] if len(fields) > 9 else fields[0]
         elif word == "NO_PUBKEY":
@@ -387,7 +387,11 @@ def verify_signature(args, data=None):
     status, errors = run.stdout.decode("utf-8", "replace"), run.stderr.decode("utf-8", "replace")
     verdict, key, signer, fingerprint = _first_signature(status)
     if verdict in ("good", "expired", "revoked") and run.returncode:  # gpg can print GOODSIG for a file it then rejects (bad armor, several plaintexts): its exit code decides
-        verdict = "bad" if re.search(r"^\[GNUPG:\] (BADSIG|TRUST_NEVER)\b", status, re.M) else None  # a later bad signature, or a key the user distrusts
+        if re.search(r"^\[GNUPG:\] (BADSIG|TRUST_NEVER)\b", status, re.M):  # a later bad signature, or a key the user distrusts
+            verdict = "bad"
+        else:  # a later signature whose key is missing: say which one, so it can be fetched
+            unchecked = re.search(r"^\[GNUPG:\] ERRSIG ", status, re.M)
+            verdict, key, signer, fingerprint = _first_signature(status[unchecked.start():] if unchecked else "")
     if verdict is None:
         message = next((m for m in errors.splitlines() if m.strip()), f"gpg exit code {run.returncode}")
         return Signature("error", detail=message)

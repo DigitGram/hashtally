@@ -488,6 +488,17 @@ def test_only_a_list_has_a_time_limit_for_gpg():
         assert core.verify_signature(["SUMS.sig", "SUMS"], b"x").status == "error"
 
 
+def test_a_second_signature_without_its_key_is_named():
+    good = "[GNUPG:] GOODSIG AB12 Real Publisher\n[GNUPG:] VALIDSIG " + "A" * 40 + " 2026-01-01 1 0 4 0 1 8 00 " + "A" * 40 + "\n"
+    other = "[GNUPG:] ERRSIG CD34 22 10 00 1600000000 9 " + "C" * 40 + "\n[GNUPG:] NO_PUBKEY CD34\n"
+    for status in (good + other, other + good):
+        sig = _gpg_says(status, 2)
+        assert (sig.status, sig.key, sig.fingerprint) == ("nokey", "CD34", "C" * 40), sig
+    assert _gpg_says(other.replace("C" * 40, "-") + good, 2).fingerprint == ""  # not the fingerprint of the other key
+    assert _gpg_says(good + other + "[GNUPG:] BADSIG EF56 Mallory\n", 1).status == "bad"
+    assert _gpg_says(good + other.split("\n")[0] + "\n", 2).status == "error"  # failed, but not for want of a key
+
+
 def test_signature_states():
     """Real gpg with a throw-away keyring: good, clear-signed, tampered, unknown key and unsigned."""
     if not shutil.which("gpg"):
