@@ -75,6 +75,7 @@ def verify_windows(app, paths):
     if windows:
         return windows
     waiting = BaseWindow(app, _(core.SCRIPT_ACTIONS["--verify"]), size=(VerifyWindow.WIDTH, 300))
+    waiting.passing = True
     hero = Hero()
     hero.set_valign(Gtk.Align.CENTER)
     hero.ring.show([("accent", 0.25)], "")
@@ -158,7 +159,7 @@ def run(mode, paths):
         if fresh and mode in ("start", "settings") and (running := core.files_running(core.file_managers())):
             windows[0].offer_restart(running)
         if windows and mode != "settings":  # the settings window has its own button
-            weekly_update_check(windows[0])
+            weekly_update_check(app)
 
     app.connect("activate", activate)
     app.run([])

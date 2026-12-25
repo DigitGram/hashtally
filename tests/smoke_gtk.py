@@ -596,6 +596,32 @@ def a_big_list_never_freezes_the_desktop(app):
     return (opened, shown, dropped, failed, opened_late) == (True, True, True, (0, True), []) or (opened, shown, dropped, failed, opened_late)
 
 
+def the_update_notice_finds_the_window_that_is_open(app):
+    """The start window makes way for another one while the answer is on its way; without any window the next start looks again."""
+    saved, news, go = [], [], threading.Event()
+    with mock.patch.object(core, "update_due", lambda: True), mock.patch.object(core, "newer_release", lambda: go.wait(3) and ("9.9", "page")), \
+            mock.patch.object(core, "set_option", lambda *args: saved.append(args[0])), mock.patch.object(ui_common, "update_toast", lambda *args: news.append(args)):
+        second = ui_start.StartWindow(app, print)
+        first = ui_start.StartWindow(app, print)
+        ui_common.weekly_update_check(app)
+        first.present()
+        first.close()
+        go.set()
+        wait(lambda: news)
+        ok = news == [(second, "9.9", "page")] and saved == ["update_last"]
+        others = [w for w in app.get_windows() if isinstance(w, ui_common.BaseWindow)]
+        with mock.patch.object(ui_common.BaseWindow, "passing", True):  # only one that is about to go
+            ui_common.weekly_update_check(app)
+            spin(0.3)
+        with mock.patch.object(ui_common, "BaseWindow", type("Other", (), {})):  # no window of ours left
+            ui_common.weekly_update_check(app)
+            spin(0.3)
+        for window in others:
+            window.destroy()
+    core.update_found = None
+    return ok and len(saved) == 1 or (news, saved)
+
+
 def a_failed_update_check_gives_the_button_back(app):
     window = ui_settings.SettingsWindow(app)
     with mock.patch.object(core, "newer_release", side_effect=http.client.BadStatusLine("odd")):
@@ -919,7 +945,7 @@ def main():
         for check in (counts_open_their_files, search_filters_the_files, detail_window_opens_again_after_closing, failed_files_are_checked_again, user_ids_split_and_keys_need_a_full_fingerprint, fingerprint_is_copied_without_spaces, import_asks_twice_and_only_then_fetches, empty_lines_stay_grey, gpg_is_awaited_aloud, paths_read_as_in_files, copy_leaves_blocks_out, own_hash_copied_by_hand_is_no_match,
                       names_that_are_no_utf8_open, thousands_never_freeze, none_found_is_the_problem, signature_comes_first,
                       bad_signature_takes_over, size_is_fixed, missing_files_show_in_the_ring, unchecked_signature_marks_the_green_ring, ring_parts_fit, compare_shows_the_verdict, a_date_on_the_clipboard_is_no_hash, a_slow_folder_never_freezes_the_create_window, many_checks_take_turns, cancel_does_not_wait_for_missing_files, a_list_and_its_signature_share_one_window, a_big_list_never_freezes_the_desktop,
-                      a_failed_update_check_gives_the_button_back, autofill_says_where_it_came_from,
+                      the_update_notice_finds_the_window_that_is_open, a_failed_update_check_gives_the_button_back, autofill_says_where_it_came_from,
                       unwritable_folder_stops_before_hashing, a_name_an_sfv_cannot_hold_keeps_the_options, start_window_offers_what_fits, start_window_asks_for_two_files_to_compare, every_mode_opens_its_window, a_window_without_checksums_closes, files_without_checksums_share_one_window, create_window_fits_its_page, question_fits_a_fresh_window, settings_tabs_fit_in_every_language, two_files_are_compared, speed_test_opens_its_window, unlisted_files_get_a_line_that_is_no_verdict, an_existing_hash_file_is_added_to, about_dialog_fills):
             if (result := check(app)) is not True:
                 failures.append(f"{check.__name__}: {result}")

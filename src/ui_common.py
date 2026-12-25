@@ -643,27 +643,34 @@ def update_toast(window, version, page):
     window.toasts.add_toast(toast)
 
 
-def weekly_update_check(window):
+def weekly_update_check(app):
     """At start, if the user switched the weekly check on and it is due: look in the background, say so only when there is news.
-    The date is saved whatever the answer, so an offline start does not retry on every launch."""
+    The date is saved whatever the answer, so an offline start does not retry on every launch; without a window left to say it, the next start looks again."""
     if not core.update_due():
         return
-    core.set_option("update_last", int(time.time()))
 
     def work():
         try:
             found = core.newer_release()
         except Exception:  # noqa: BLE001 - offline, an odd answer, ...: next week again
+            found = None
+        GLib.idle_add(answered, found)
+
+    def answered(found):
+        window = next((w for w in app.get_windows() if isinstance(w, BaseWindow) and not w.passing), None)  # the start window may have made way for another one
+        if not window:
             return
+        core.set_option("update_last", int(time.time()))
         if found:
             core.update_found = found
-            GLib.idle_add(update_toast, window, *found)
+            update_toast(window, *found)
     threading.Thread(target=work, daemon=True).start()
 
 
 class BaseWindow(Adw.ApplicationWindow):
     """Header bar plus a page stack; cancels the running job when the window closes."""
 
+    passing = False  # True for a window that only waits for the real one
     HAS_MENU = True  # the main menu (Settings, About); the settings window has both on its page already
 
     def __init__(self, app, title, subtitle="", size=(640, 600)):
