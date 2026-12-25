@@ -48,6 +48,7 @@ match up, which is what comparing checksums does. Sister project of [TrustCopy](
 
 ## What you get
 
+- **Start window**: open HashTally and drop files on it, or choose a task. You then see only the tasks that fit your files.
 - **Verify**: double-click a `.sha256`, `.sha1`, `.md5`, `.sfv` or `SHA256SUMS` file to check every file it lists. The verdict comes first, problems are grouped by kind, the files that are fine stay folded away.
 - **Create**: right-click files or folders → *Scripts* → *HashTally: Create hash file*.
 - **Compare**: show the hashes of one file, paste the expected one, see at once whether it matches. Select two files instead to see whether they are identical.
@@ -57,6 +58,13 @@ match up, which is what comparing checksums does. Sister project of [TrustCopy](
 - **GPG signatures**: also checks the signature of a hash file, the usual way Linux downloads are published (`SHA256SUMS` + `SHA256SUMS.gpg`, or a clear-signed file).
 - **Context menu**: the entries sit under *Scripts* or, with the `python3-nautilus` package, in a separate entry that shows only what fits the selection and can be renamed (a switch in the settings).
 - **Native look**: GTK 4 and libadwaita, light and dark, in ten languages (English, Deutsch, Español, Français, Italiano, 日本語, Polski, Português (Brasil), Українська, 简体中文).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/start-dark.png">
+    <img src="docs/screenshots/start-light.png" width="44%" alt="The start window: drop files on it, or choose to verify, create or compare">
+  </picture>
+</p>
 
 <p align="center">
   <picture>
