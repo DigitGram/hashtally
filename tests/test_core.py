@@ -661,6 +661,16 @@ def test_a_package_installed_again_creates_the_entries_again():
             assert core.first_run_entries() and len(list(core.SCRIPTS_DIR.iterdir())) == 4 and core.load_config()["algorithm"] == "sha512"
 
 
+def test_only_our_own_entries_are_removed():
+    with settings_sandbox():
+        core.install_scripts()
+        mine = core.SCRIPTS_DIR / "HashTally: my own script"
+        mine.write_text("#!/bin/sh\n")
+        (core.SCRIPTS_DIR / "HashTally: my folder").mkdir()  # no reason to stop
+        assert core.install_scripts(remove_only=True) is None
+        assert sorted(p.name for p in core.SCRIPTS_DIR.iterdir()) == ["HashTally: my folder", "HashTally: my own script"]
+
+
 def test_with_the_extension_on_the_scripts_folder_stays_empty_and_back():
     with settings_sandbox(), mock.patch.object(core, "extension_available", lambda: True):
         assert core.set_option("extension", True) is None
@@ -1125,8 +1135,8 @@ def test_stale_entries_go_whatever_their_name_but_foreign_files_stay():
     with settings_sandbox():
         core.SCRIPTS_DIR.mkdir()
         old = core.SCRIPTS_DIR / "HashTally: Old translation"
-        old.write_text("#!/bin/sh\n")
-        mine = core.SCRIPTS_DIR / "My own script"
+        old.write_text(core.script_text("--verify"))
+        mine = core.SCRIPTS_DIR / "HashTally: my own script"
         mine.write_text("#!/bin/sh\n")
         core.set_option("menu", "folder")
         folder = core.SCRIPTS_DIR / "HashTally"
@@ -1139,6 +1149,11 @@ def test_stale_entries_go_whatever_their_name_but_foreign_files_stay():
             "Compare files", "Create hash file", "My check", "Not ours", "Show or compare hash", "Verify hash file"]
         core.set_option("menu", "scripts")  # the folder holds foreign files, so it stays
         assert (folder / "Not ours").exists() and mine.exists()
+        entry = core.menu_entries()[0]  # the user's own script in place of an entry
+        entry.unlink()
+        entry.symlink_to(mine)
+        assert core.install_scripts() is None
+        assert entry.is_symlink() and mine.read_text() == "#!/bin/sh\n"
 
 
 def test_entries_are_recognised_whichever_launcher_wrote_them():
