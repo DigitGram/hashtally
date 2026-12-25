@@ -4,6 +4,7 @@
 """VerifyWindow: check every file a hash file lists (ring, verdict, problems grouped by kind, GPG signature)."""
 import itertools
 import os
+import threading
 import time
 from collections import Counter
 
@@ -31,6 +32,9 @@ PROBLEMS = {
 KINDS = {"ok": ("ok",), "missing": ("missing",), "bad": tuple(PROBLEMS)}
 ALL = "all"
 TINTS = {"bad": "error", "unknown": "error", "error": "error", "missing": "warning"}  # the colour of a row that is not fine
+
+
+CHECKS = threading.BoundedSemaphore(2)  # how many windows read at once: more would only make a hard disk jump between their files
 
 
 class KindRow(Adw.ActionRow):
@@ -347,7 +351,7 @@ class VerifyWindow(BaseWindow):
         self._plan(list(range(len(self.rows))))
         self.sig = self.sig_row = self.outcome = self.ended = None  # gpg's verdict, its row, how the job ended and, once listed, the check: "done", "cancelled" or the exception
         self.signature_args = core.signature_args(hashfile, self.raw)
-        self.started = time.monotonic()
+        self.started, self.waiting = time.monotonic(), False  # waiting: for the checks of other windows
         self._build_page()
         self.cancel_btn = Gtk.Button(label=_("Cancel"))
         self.cancel_btn.connect("clicked", self.cancel)
@@ -420,6 +424,18 @@ class VerifyWindow(BaseWindow):
 
     def _work(self, job):
         """In the job's thread. It only counts on: the page reads the rows in _pump, on its own clock."""
+        while not CHECKS.acquire(timeout=0.2):
+            self.waiting = True
+            job.progress(0)  # shows it, or raises Cancelled if the user gave up
+        try:
+            job.progress(0)  # the user may have given up just now
+            if self.waiting:
+                self.waiting, self.started = False, time.monotonic()
+            return self._check_files(job)
+        finally:
+            CHECKS.release()
+
+    def _check_files(self, job):
         for pos, i in enumerate(self.queue):
             self.index = pos
             row = self.rows[i]
@@ -490,7 +506,9 @@ class VerifyWindow(BaseWindow):
         row = self.rows[self.queue[self.index]]
         if row.size:
             self.file_bar.set_fraction(min(max((frac * self.total - self.offsets[self.index]) / row.size, 0), 1))
-        if self.outcome is None:
+        if self.waiting:
+            self.hero.set(_("Waiting for other checks …"))
+        elif self.outcome is None:
             self.hero.ring.show([("accent", frac)], f"{frac:.0%}")
             self.hero.set(_("Checking file {i} of {n}").format(i=self.index + 1, n=len(self.queue)),
                           progress_text(frac, self.total, time.monotonic() - self.started))

@@ -425,6 +425,10 @@ msgid "Checking signature …"
 msgstr "Comprobando la firma …"
 
 #: src/ui_verify.py
+msgid "Waiting for other checks …"
+msgstr "Esperando a otras comprobaciones …"
+
+#: src/ui_verify.py
 msgid "Status"
 msgstr "Estado"
 

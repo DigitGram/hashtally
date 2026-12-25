@@ -116,7 +116,7 @@ a later block).
 
 ## Limits
 
-A hash file may have up to 256 MiB, enough for about a million files.
+A hash file may have up to 256 MiB, enough for about a million files. Two windows check at the same time; further ones wait for their turn.
 
 Files hands individually selected files to a script in one environment variable, which Linux caps at 128 KiB (about
 1,500 files of typical path length). Beyond that the entry silently does not start; select the folder instead, which has no limit.
