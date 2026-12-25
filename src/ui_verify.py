@@ -612,9 +612,10 @@ class VerifyWindow(BaseWindow):
         missing = {i: row.entry for i, row in enumerate(self.rows) if row.status == "missing"}
 
         def work(job):
-            files = core.unlisted_files(self.base, self.entries, self.hashfile)
+            files = core.unlisted_files(self.base, self.entries, self.hashfile, everywhere=True, progress=job.progress)
             job.expect(core.total_size(files))
-            return files, core.find_moved(missing, self.base, files, job.progress)
+            moved = core.find_moved(missing, self.base, files, job.progress)
+            return core.unlisted_files(self.base, self.entries, self.hashfile), moved  # only the list's own folders have news for it
 
         def done(result):
             files, moved = result

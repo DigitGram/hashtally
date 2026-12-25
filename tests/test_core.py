@@ -1818,6 +1818,11 @@ def test_files_the_list_does_not_name_are_found():
         found = core.unlisted_files(tmp, core.parse(out), out)
         # the list covers the folder itself and "sub"; "other" holds nothing of it; the signature and the leftover are no news
         assert [os.path.relpath(f, tmp) for f in found] == ["new.txt", "sub/deep/new.txt"]
+        os.symlink(tmp, Path(tmp, "loop"))
+        visits = []
+        found = core.unlisted_files(tmp, core.parse(out), out, everywhere=True, progress=visits.append)
+        assert [os.path.relpath(f, tmp) for f in found] == ["new.txt", "other/y.txt", "sub/deep/new.txt"]  # a moved file may lie in a folder that is new
+        assert visits == [0, 0, 0]  # other, sub, sub/deep: each can be the last one before a cancel
         core.write_hashfile([os.path.join(tmp, "a.txt")], tmp, "sha256", out)
         assert core.unlisted_files(tmp, core.parse(out), out) == []  # one file: a download's checksum, the folder is not its business
 

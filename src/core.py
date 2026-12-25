@@ -650,10 +650,11 @@ def edit_hashfile(out, raw, moved, gone, added, checked=None, progress=None):
 
 # --------------------------------------------------------------------------- unlisted and moved files
 
-def unlisted_files(base, entries, hashfile):
+def unlisted_files(base, entries, hashfile, everywhere=False, progress=lambda n: None):
     """Files in the folders a hash file covers that it does not list, sorted: the files next to it if it lists any,
     and everything below each top-level folder it lists a file in. Other hash files and signatures are no news.
-    Empty for a list of one file: that is a download's checksum, and its folder holds other things. Not followed: links to folders."""
+    Empty for a list of one file: that is a download's checksum, and its folder holds other things. Not followed: links to folders.
+    `everywhere`: all folders below `base`, also those the list does not name. `progress(0)` runs once per folder, so it can cancel."""
     names = [_key(e.name, base) for e in entries]
     if len(names) < 2:
         return []
@@ -667,13 +668,17 @@ def unlisted_files(base, entries, hashfile):
         if os.path.abspath(path) not in skip and _key(os.path.relpath(path, base)) not in listed \
                 and not _HASHFILE_NAME.search(name.lower()) and not name.endswith(".part"):
             found.append(path)
-    if any(os.sep not in n for n in names):
+    if everywhere:
+        with contextlib.suppress(OSError):
+            roots |= {entry.name for entry in os.scandir(base) if entry.is_dir(follow_symlinks=False)}
+    if everywhere or any(os.sep not in n for n in names):
         with contextlib.suppress(OSError):
             for entry in os.scandir(base):
                 if entry.is_file():
                     add(entry.path)
     for top in sorted(roots):
         for root, _dirs, files in os.walk(os.path.join(base, top)):  # an unreadable folder is skipped: this is a hint, not a verdict
+            progress(0)
             for name in files:
                 if os.path.isfile(path := os.path.join(root, name)):
                     add(path)

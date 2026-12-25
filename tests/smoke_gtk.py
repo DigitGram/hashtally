@@ -885,10 +885,10 @@ def unlisted_files_get_a_line_that_is_no_verdict(app):
 
 
 def moved_files_are_found_and_the_list_follows(app):
-    """A search finds missing files under another name; the update corrects the list, and the window goes on with it without reading the files again."""
+    """A search finds missing files under another name, also in a folder that is new to the list; the update corrects the list, and the window goes on with it without reading the files again."""
     lines = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in
                     (("d/a.txt", b"alpha"), ("d/old.txt", b"moved"), ("d/gone.txt", b"gone"), ("d/changed.txt", b"before")))
-    window = verify(app, lines.encode(), {"d/a.txt": b"alpha", "d/new.txt": b"moved", "d/extra.txt": b"extra", "d/changed.txt": b"after"})
+    window = verify(app, lines.encode(), {"d/a.txt": b"alpha", "later/new.txt": b"moved", "later/other.txt": b"not news", "d/extra.txt": b"extra", "d/changed.txt": b"after"})
 
     def state():
         return ({k: n for k, n in window.counts.items() if n}, len(window.unlisted), window.search_btn.get_visible(), window.update_btn.get_visible(), window.kind_rows["moved"].get_visible())
@@ -905,14 +905,14 @@ def moved_files_are_found_and_the_list_follows(app):
     seen.append((dialog.get_body(), [r.get_active() for r in switches(dialog)]))
     dialog.close()
     old = Path(window.tmp.name, "SUMS").stat().st_mtime_ns
-    window._update({1: "d/new.txt"}, list(window.unlisted), {2})
+    window._update({1: "later/new.txt"}, list(window.unlisted), {2})
     wait(lambda: not window.side)
     names = [e.name for e in core.parse(str(Path(window.tmp.name, "SUMS")))]
     seen += [state(), names, [row.name for row in window.rows], Path(window.tmp.name, "SUMS").stat().st_mtime_ns == old]  # one file differs: the list keeps its date
     window.destroy()
-    new = ["d/a.txt", "d/new.txt", "d/changed.txt", "d/extra.txt"]
+    new = ["d/a.txt", "later/new.txt", "d/changed.txt", "d/extra.txt"]
     return seen == [({"ok": 1, "missing": 2, "bad": 1}, 0, True, True, False), (True, True, False, False),
-                    ({"ok": 1, "moved": 1, "missing": 1, "bad": 1}, 1, False, True, True), (1, "d/old.txt → d/new.txt", True),
+                    ({"ok": 1, "moved": 1, "missing": 1, "bad": 1}, 1, False, True, True), (1, "d/old.txt → later/new.txt", True),
                     ("SUMS will then have 5 entries. 1 file with problems keeps its old checksum.", [True, True, False]),
                     ({"ok": 3, "bad": 1}, 0, False, False, False), new, new, True] or seen
 
