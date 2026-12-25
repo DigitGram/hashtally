@@ -3,7 +3,6 @@
 # ruff: noqa: E402
 """CreateWindow: pick an algorithm and write a new hash file for the selected files."""
 import os
-import tempfile
 
 import gi
 
@@ -150,7 +149,7 @@ class CreateWindow(BaseWindow):
     def _start(self, *args):
         try:
             core.refuse_sfv_names(self.plan.algo if self._updating() else self._algo(), [os.path.relpath(f, self.base) for f in self.files])
-            tempfile.TemporaryFile(dir=self.base).close()  # a folder that cannot be written says so now, not after every file was read
+            core.probe_folder(self.base)  # a folder that cannot be written says so now, not after every file was read
         except OSError as exc:
             self.toasts.add_toast(Adw.Toast(title=core.shown(str(exc)), use_markup=False))  # the page stays: another folder or algorithm can be chosen
             return

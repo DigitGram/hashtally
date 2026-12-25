@@ -1435,6 +1435,14 @@ def test_cli_create_takes_the_algorithm_and_the_output_name_and_keeps_names_rela
         assert run_cli(cli.verify, [str(out_file)])[0] == cli.OK
 
 
+def test_cli_create_tries_the_folder_before_it_reads_the_files():
+    with tempfile.TemporaryDirectory() as tmp:
+        Path(tmp, "a.txt").write_bytes(b"alpha")
+        with mock.patch.object(core, "hash_file", side_effect=AssertionError("read too early")):
+            code, _out, err = run_cli(cli.create, [str(Path(tmp, "a.txt"))], "sha256", str(Path(tmp, "none", "x.sha256")), False)
+        assert code == cli.USAGE and "none: No such file" in err, (code, err)
+
+
 def test_cli_create_survives_a_list_it_cannot_show():
     with tempfile.TemporaryDirectory() as tmp, mock.patch.object(core, "MAX_HASHFILE", 10):
         Path(tmp, "a.txt").write_bytes(b"alpha")

@@ -16,6 +16,7 @@ import secrets
 import shlex
 import shutil
 import subprocess
+import tempfile
 import time
 import zlib
 from collections import namedtuple
@@ -448,6 +449,11 @@ def default_target(paths, algo):
 def shown(text):
     """Text for a label: file names need not be valid UTF-8, but GTK only takes text that is."""
     return os.fsencode(text).decode("utf-8", "replace")
+
+
+def probe_folder(folder):
+    """Raises OSError if no file can be written in `folder`: asked before the hashing, which can take hours."""
+    tempfile.TemporaryFile(dir=folder).close()
 
 
 def write_atomic(path, text):

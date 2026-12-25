@@ -274,10 +274,15 @@ def create(paths, algo, out, force, quiet=False, update=False, prune=False):
         return _fail(f"{out} cannot be updated: it is a link, signed, or not a plain list of one algorithm (use --force to replace it)")
     if plan:
         algo = plan.algo  # the file keeps its algorithm
+    folder = os.path.dirname(os.path.abspath(out))
+    try:
+        core.probe_folder(folder)
+    except OSError as exc:
+        return _fail(f"{folder}: {exc.strerror}")
     total = sum(core.file_size(f) or 0 for f, _key in plan.todo) if plan else core.total_size(files)
     _banner(quiet)
     _line(f"{os.path.basename(out)}  ·  {_plural(len(files), 'file', 'files')} ({core.human_size(total)})  ·  {core.ALGOS[algo]}", INFO)
-    _line(core.shown(os.path.dirname(os.path.abspath(out))), indent=6)
+    _line(core.shown(folder), indent=6)
     print()
     progress = Progress(total)
     progress.label = _("Calculating hashes …")
