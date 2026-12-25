@@ -576,7 +576,8 @@ def start_window_offers_what_fits(app):
     """Files dropped on the start window: a task that is the only one opens at once, otherwise the window shows those that fit."""
     opened, seen = [], []
     with tempfile.TemporaryDirectory() as tmp:
-        for name, text in (("a.txt", "alpha"), ("b.txt", "beta"), ("resums.txt", "no hashes"), ("SHA256SUMS", f"{A}  a.txt\n"), ("a.txt.sig", "x")):
+        Path(tmp, "other").mkdir()
+        for name, text in (("a.txt", "alpha"), ("b.txt", "beta"), ("resums.txt", "no hashes"), ("SHA256SUMS", f"{A}  a.txt\n"), ("SHA256SUMS.gpg", "x"), ("a.txt.sig", "x"), ("other/a.txt", "bad")):
             Path(tmp, name).write_text(text)
 
         def drop(*names):
@@ -595,12 +596,17 @@ def start_window_offers_what_fits(app):
         all_again = len([row for row in window.rows.values() if row.get_parent()]) == 4 and not window.back.get_visible()
         window.destroy()
         drop("resums.txt").destroy()  # only its name looks like a hash file
-        for names in (["SHA256SUMS"], ["a.txt.sig"], ["."], ["a.txt", "b.txt", "SHA256SUMS"]):
+        drop("a.txt", "SHA256SUMS").rows["verify"].emit("activated")  # a download and its hash file
+        about = {names: ui_start.fitting([os.path.join(tmp, name) for name in names])[0][0]
+                 for names in (("a.txt", "a.txt.sig"), ("a.txt", "SHA256SUMS.gpg"), ("other/a.txt", "SHA256SUMS"), ("b.txt", "SHA256SUMS"), ("a.txt", "b.txt", "SHA256SUMS"), ("b.txt", "a.txt.sig"))}
+        for names in (["SHA256SUMS"], ["a.txt.sig"], ["."], ["a.txt", "b.txt", "resums.txt"]):
             drop(*names)
-    tasks = [(mode, len(paths)) for mode, paths in opened]
-    fits = [(["create", "compare", "compare-files"], True, True), (["create", "compare-files"], True, True), (["create", "compare", "compare-files"], True, True)]
-    ok = seen[:3] == fits and not any(alive for _rows, _back, alive in seen[3:]) and all_again
-    return ok and tasks == [("create", 1), ("verify", 1), ("verify", 1), ("create", 1), ("create", 3)] or (seen, all_again, tasks)
+    tasks = [(mode, *map(os.path.basename, paths)) for mode, paths in opened]
+    fits = [(["create", "compare", "compare-files"], True, True), (["create", "compare-files"], True, True), (["create", "compare", "compare-files"], True, True),
+            (["verify", "create"], True, True)]
+    ok = seen[:4] == fits and not any(alive for _rows, _back, alive in seen[4:]) and all_again and list(about.values()) == ["verify", "verify", "compare-files", "compare-files", "create", "compare-files"]
+    return ok and tasks == [("create", "a.txt"), ("verify", "SHA256SUMS"), ("verify", "SHA256SUMS"), ("verify", "a.txt.sig"), ("create", os.path.basename(tmp)),
+                            ("create", "a.txt", "b.txt", "resums.txt")] or (seen, all_again, tasks, about)
 
 
 def start_window_asks_for_two_files_to_compare(app):

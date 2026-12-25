@@ -18,13 +18,30 @@ from ui_common import BaseWindow, column_page, Hero
 TASKS = {"verify": "security-high-symbolic", "create": "document-new-symbolic", "compare": "edit-find-symbolic", "compare-files": "view-dual-symbolic"}
 
 
+def _named(sums, paths):
+    """True when these hash files and signatures say something about each of the `paths`: only then is their result one for those files."""
+    names, found = {os.path.basename(p) for p in paths}, set()
+    for path in sums:
+        signed = core.signed_file(path)
+        if signed:
+            found.add(os.path.realpath(signed))
+        if not signed or os.path.isfile(signed) and core.is_hashfile(signed):  # SHA256SUMS, or SHA256SUMS.gpg, which opens that list
+            for entry in core.parse(signed or path):
+                if entry.name.replace("\\", "/").rpartition("/")[2] in names and (file := core.resolve(os.path.dirname(path), entry.name)):
+                    found.add(os.path.realpath(file))
+    return all(os.path.realpath(p) in found for p in paths)
+
+
 def fitting(paths):
-    """The tasks for these paths, the likeliest first. Hash files and signatures are verified, whatever else could be done with them."""
+    """(tasks, sums): the tasks for these paths, the likeliest first, and the hash files and signatures among them. Those are verified,
+    whatever else could be done with them; a download that comes with its own may also be meant for another task. With one that says
+    nothing about the download, verifying is not offered: "1 file matches" would be about another file."""
     if not all(os.path.isfile(p) for p in paths):
-        return ["create"]
-    if all(core.is_hashfile(p) for p in paths):
-        return ["verify"]
-    return {1: ["compare", "create", "compare-files"], 2: ["compare-files", "create"]}.get(len(paths), ["create"])
+        return ["create"], []
+    sums = [p for p in paths if core.is_hashfile(p)]
+    if sums and _named(sums, others := [p for p in paths if p not in sums]):
+        return ["verify", "create"] if others else ["verify"], sums
+    return {1: ["compare", "create", "compare-files"], 2: ["compare-files", "create"]}.get(len(paths), ["create"]), []
 
 
 class StartWindow(BaseWindow):
@@ -33,7 +50,7 @@ class StartWindow(BaseWindow):
     def __init__(self, app, open_task):
         super().__init__(app, "HashTally", size=(460, -1))  # as tall as the page
         self.set_title("HashTally")
-        self.open_task, self.paths = open_task, []
+        self.open_task, self.paths, self.sums = open_task, [], []
         self.back = Gtk.Button(icon_name="go-previous-symbolic", tooltip_text=_("Back"), visible=False)
         self.back.connect("clicked", lambda b: self._show([]))
         self.header.pack_start(self.back)
@@ -57,8 +74,8 @@ class StartWindow(BaseWindow):
         self.toasts.add_css_class("ht-drop")
         self.toasts.add_controller(target)
 
-    def _show(self, paths):
-        """All tasks, or with `paths` those that fit them."""
+    def _show(self, paths, tasks=TASKS):
+        """All tasks, or with `paths` the `tasks` that fit them."""
         self.paths = paths
         self.back.set_visible(bool(paths))
         self.folder.set_visible(not paths)
@@ -77,7 +94,7 @@ class StartWindow(BaseWindow):
         self.rows["compare"].set_subtitle(_("Check a file against the value from a website"))
         self.rows["compare-files"].set_subtitle(_("Choose the second file") if len(paths) == 1 else _("Are two files identical?"))
         self.list.remove_all()
-        for task in fitting(paths) if paths else TASKS:
+        for task in tasks:
             self.list.append(self.rows[task])
 
     def _local(self, files):
@@ -91,18 +108,18 @@ class StartWindow(BaseWindow):
     def _dropped(self, files):
         if not (paths := self._local(files)):
             return False
-        tasks = fitting(paths)
+        tasks, self.sums = fitting(paths)
         if len(tasks) == 1:
             GLib.idle_add(self._open, tasks[0], paths)  # not in here: the window must not close inside its own drop signal
         else:
-            self._show(paths)
+            self._show(paths, tasks)
         return True
 
     def _run(self, task):
-        if self.paths and not (task == "compare-files" and len(self.paths) == 1):
-            self._open(task, self.paths)
-        else:
+        if not self.paths or task == "compare-files" and len(self.paths) == 1:
             self._choose(task, self.paths)
+        else:
+            self._open(task, self.sums if task == "verify" else self.paths)
 
     def _choose(self, task, first=(), folder=False):
         """Asks for the files of a task and opens it. `first`: the file that a second one is to be compared with."""
