@@ -1849,6 +1849,47 @@ def test_an_entry_splits_into_folder_and_name():
     assert core.split_name("./d\\\\x.txt") == ("d", "x.txt") and core.split_name("x") == ("", "x")
 
 
+def test_a_moved_file_goes_back_but_never_over_another_one():
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp, "list")
+        (base / "new").mkdir(parents=True)
+        Path(tmp, "outside").mkdir()
+
+        def back(old, new="new/x", stamp=None):
+            """The reason why it did not work, or None."""
+            before = sorted(str(p) for p in Path(tmp).rglob("*"))
+            try:
+                core.restore_file(str(base), old, new, stamp or core.file_stamp(base / new))
+            except OSError as exc:
+                assert sorted(str(p) for p in Path(tmp).rglob("*")) == before, old  # not even an empty folder is left
+                return str(exc)
+
+        def fresh():
+            (base / "new/x").write_bytes(b"x")
+        fresh()
+        assert back("a/b/old") is None and (base / "a/b/old").read_bytes() == b"x" and not (base / "new/x").exists()
+        fresh()
+        assert back("c\\\\old") is None and (base / "c/old").exists()  # a list from Windows
+        fresh()
+        (base / "taken").write_bytes(b"other")
+        (base / "dangling").symlink_to("nowhere")
+        for old in ("taken", "dangling", "taken/below", "a"):
+            assert back(old), old
+        assert (base / "taken").read_bytes() == b"other"
+        (base / "link").symlink_to(Path(tmp, "outside"))
+        for old in ("../evil", str(Path(tmp, "evil")), "link/evil", "a/../../evil"):  # a list may come from anywhere
+            assert "outside" in back(old), old
+        with mock.patch.object(core, "_renameat2", None):  # a file system that cannot refuse by itself
+            assert back("taken") and (base / "taken").read_bytes() == b"other"
+            assert back("d/plain") is None
+        fresh()
+        stamp = core.file_stamp(base / "new/x")
+        (base / "new/x").write_bytes(b"changed")
+        assert "changed" in back("old", stamp=stamp) and "changed" in back("old", new="gone", stamp=stamp)
+        with mock.patch.object(core, "rename_new", mock.Mock(side_effect=OSError(18, "Invalid cross-device link"))):
+            assert "another drive" in back("e/f/old")
+
+
 def test_a_hash_file_follows_what_a_check_found():
     with tempfile.TemporaryDirectory() as tmp:
         for name, data in (("a", b"alpha"), ("moved", b"m"), ("gone", b"g"), ("changed", b"before")):

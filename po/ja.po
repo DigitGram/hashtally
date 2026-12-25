@@ -988,6 +988,58 @@ msgstr "変更前"
 msgid "Now"
 msgstr "現在"
 
+#: src/ui_moved.py
+msgid "Restore all …"
+msgstr "すべて元に戻す …"
+
+#: src/ui_moved.py
+msgid "Restore files?"
+msgstr "ファイルを元に戻しますか？"
+
+#: src/ui_moved.py
+msgid "Restore"
+msgstr "元に戻す"
+
+#: src/ui_moved.py
+msgid "Nothing is overwritten."
+msgstr "上書きは行われません。"
+
+#: src/ui_moved.py
+msgid "Restore the old name and folder"
+msgstr "元の名前とフォルダーに戻す"
+
+#: src/ui_moved.py
+#, python-brace-format
+msgid "{n} file gets its old name and folder back."
+msgid_plural "{n} files get their old names and folders back."
+msgstr[0] "{n} 件のファイルを元の名前とフォルダーに戻します。"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} file restored"
+msgid_plural "{n} files restored"
+msgstr[0] "{n} 件のファイルを元に戻しました"
+
+#: src/ui_verify.py
+msgid "Restoring files …"
+msgstr "ファイルを元に戻しています …"
+
+#: src/core.py
+msgid "The old place is outside the folder of the hash file"
+msgstr "元の場所はハッシュファイルのフォルダーの外にあります"
+
+#: src/core.py
+msgid "The file was changed since the search"
+msgstr "検索後にファイルが変更されました"
+
+#: src/core.py
+msgid "Something else is at the old place now"
+msgstr "元の場所には別のものがあります"
+
+#: src/core.py
+msgid "The old place is on another drive"
+msgstr "元の場所は別のドライブにあります"
+
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py
 msgid "translator-credits"

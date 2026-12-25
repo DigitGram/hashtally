@@ -53,7 +53,7 @@ match up, which is what comparing checksums does. Sister project of [TrustCopy](
 - **Create**: right-click files or folders → *Scripts* → *HashTally: Create hash file*.
 - **Compare**: show the hashes of one file, paste the expected one, see at once whether it matches. Select two files instead to see whether they are identical.
 - **Update**: when the hash file you create already exists, add only the new and changed files to it instead of hashing everything again.
-- **Moved files**: when files are missing, *Search* looks for them under another name or in another folder. *Update list …* then corrects the hash file, adds new files and, if you say so, drops the missing ones.
+- **Moved files**: when files are missing, *Search* looks for them under another name or in another folder. *Update list …* then corrects the hash file, adds new files and, if you say so, drops the missing ones. Or give the files their old names and folders back, one by one or all at once.
 - **Not listed**: optional (off by default): when verifying, also counts the files in the list's folders that the list does not name, so a file added since the list was made does not go unnoticed.
 - **Speed test**: in the settings, shows which algorithm is fastest on your computer and recommends the fastest secure one.
 - **GPG signatures**: also checks the signature of a hash file, the usual way Linux downloads are published (`SHA256SUMS` + `SHA256SUMS.gpg`, or a clear-signed file).

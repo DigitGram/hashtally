@@ -1018,6 +1018,62 @@ msgstr "Przedtem"
 msgid "Now"
 msgstr "Teraz"
 
+#: src/ui_moved.py
+msgid "Restore all …"
+msgstr "Przywróć wszystkie …"
+
+#: src/ui_moved.py
+msgid "Restore files?"
+msgstr "Przywrócić pliki?"
+
+#: src/ui_moved.py
+msgid "Restore"
+msgstr "Przywróć"
+
+#: src/ui_moved.py
+msgid "Nothing is overwritten."
+msgstr "Nic nie zostanie nadpisane."
+
+#: src/ui_moved.py
+msgid "Restore the old name and folder"
+msgstr "Przywróć poprzednią nazwę i folder"
+
+#: src/ui_moved.py
+#, python-brace-format
+msgid "{n} file gets its old name and folder back."
+msgid_plural "{n} files get their old names and folders back."
+msgstr[0] "{n} plik odzyska poprzednią nazwę i folder."
+msgstr[1] "{n} pliki odzyskają poprzednie nazwy i foldery."
+msgstr[2] "{n} plików odzyska poprzednie nazwy i foldery."
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} file restored"
+msgid_plural "{n} files restored"
+msgstr[0] "Przywrócono {n} plik"
+msgstr[1] "Przywrócono {n} pliki"
+msgstr[2] "Przywrócono {n} plików"
+
+#: src/ui_verify.py
+msgid "Restoring files …"
+msgstr "Przywracanie plików …"
+
+#: src/core.py
+msgid "The old place is outside the folder of the hash file"
+msgstr "Poprzednie miejsce jest poza folderem pliku skrótów"
+
+#: src/core.py
+msgid "The file was changed since the search"
+msgstr "Plik został zmieniony po wyszukiwaniu"
+
+#: src/core.py
+msgid "Something else is at the old place now"
+msgstr "W poprzednim miejscu jest teraz coś innego"
+
+#: src/core.py
+msgid "The old place is on another drive"
+msgstr "Poprzednie miejsce jest na innym dysku"
+
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py
 msgid "translator-credits"

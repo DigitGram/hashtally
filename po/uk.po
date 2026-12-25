@@ -1018,6 +1018,62 @@ msgstr "Раніше"
 msgid "Now"
 msgstr "Тепер"
 
+#: src/ui_moved.py
+msgid "Restore all …"
+msgstr "Відновити всі …"
+
+#: src/ui_moved.py
+msgid "Restore files?"
+msgstr "Відновити файли?"
+
+#: src/ui_moved.py
+msgid "Restore"
+msgstr "Відновити"
+
+#: src/ui_moved.py
+msgid "Nothing is overwritten."
+msgstr "Нічого не буде перезаписано."
+
+#: src/ui_moved.py
+msgid "Restore the old name and folder"
+msgstr "Відновити попередні назву й теку"
+
+#: src/ui_moved.py
+#, python-brace-format
+msgid "{n} file gets its old name and folder back."
+msgid_plural "{n} files get their old names and folders back."
+msgstr[0] "{n} файл отримає назад попередні назву й теку."
+msgstr[1] "{n} файли отримають назад попередні назви й теки."
+msgstr[2] "{n} файлів отримають назад попередні назви й теки."
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} file restored"
+msgid_plural "{n} files restored"
+msgstr[0] "Відновлено {n} файл"
+msgstr[1] "Відновлено {n} файли"
+msgstr[2] "Відновлено {n} файлів"
+
+#: src/ui_verify.py
+msgid "Restoring files …"
+msgstr "Відновлення файлів …"
+
+#: src/core.py
+msgid "The old place is outside the folder of the hash file"
+msgstr "Попереднє місце — поза текою файлу хешів"
+
+#: src/core.py
+msgid "The file was changed since the search"
+msgstr "Файл змінено після пошуку"
+
+#: src/core.py
+msgid "Something else is at the old place now"
+msgstr "На попередньому місці тепер щось інше"
+
+#: src/core.py
+msgid "The old place is on another drive"
+msgstr "Попереднє місце — на іншому диску"
+
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py
 msgid "translator-credits"

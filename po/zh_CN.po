@@ -988,6 +988,58 @@ msgstr "之前"
 msgid "Now"
 msgstr "现在"
 
+#: src/ui_moved.py
+msgid "Restore all …"
+msgstr "全部恢复 …"
+
+#: src/ui_moved.py
+msgid "Restore files?"
+msgstr "恢复文件？"
+
+#: src/ui_moved.py
+msgid "Restore"
+msgstr "恢复"
+
+#: src/ui_moved.py
+msgid "Nothing is overwritten."
+msgstr "不会覆盖任何文件。"
+
+#: src/ui_moved.py
+msgid "Restore the old name and folder"
+msgstr "恢复原来的名称和文件夹"
+
+#: src/ui_moved.py
+#, python-brace-format
+msgid "{n} file gets its old name and folder back."
+msgid_plural "{n} files get their old names and folders back."
+msgstr[0] "{n} 个文件将恢复原来的名称和文件夹。"
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} file restored"
+msgid_plural "{n} files restored"
+msgstr[0] "已恢复 {n} 个文件"
+
+#: src/ui_verify.py
+msgid "Restoring files …"
+msgstr "正在恢复文件 …"
+
+#: src/core.py
+msgid "The old place is outside the folder of the hash file"
+msgstr "原位置不在哈希文件所在的文件夹内"
+
+#: src/core.py
+msgid "The file was changed since the search"
+msgstr "文件在查找后已被更改"
+
+#: src/core.py
+msgid "Something else is at the old place now"
+msgstr "原位置现在已有其他内容"
+
+#: src/core.py
+msgid "The old place is on another drive"
+msgstr "原位置在另一个驱动器上"
+
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py
 msgid "translator-credits"

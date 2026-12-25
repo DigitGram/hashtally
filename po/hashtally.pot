@@ -1005,6 +1005,60 @@ msgstr ""
 msgid "Now"
 msgstr ""
 
+#: src/ui_moved.py
+msgid "Restore all …"
+msgstr ""
+
+#: src/ui_moved.py
+msgid "Restore files?"
+msgstr ""
+
+#: src/ui_moved.py
+msgid "Restore"
+msgstr ""
+
+#: src/ui_moved.py
+msgid "Nothing is overwritten."
+msgstr ""
+
+#: src/ui_moved.py
+msgid "Restore the old name and folder"
+msgstr ""
+
+#: src/ui_moved.py
+#, python-brace-format
+msgid "{n} file gets its old name and folder back."
+msgid_plural "{n} files get their old names and folders back."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui_verify.py
+#, python-brace-format
+msgid "{n} file restored"
+msgid_plural "{n} files restored"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui_verify.py
+msgid "Restoring files …"
+msgstr ""
+
+#: src/core.py
+msgid "The old place is outside the folder of the hash file"
+msgstr ""
+
+#: src/core.py
+msgid "The file was changed since the search"
+msgstr ""
+
+#: src/core.py
+msgid "Something else is at the old place now"
+msgstr ""
+
+#: src/core.py
+msgid "The old place is on another drive"
+msgstr ""
+
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py
 msgid "translator-credits"

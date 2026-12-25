@@ -956,6 +956,37 @@ def an_open_table_follows_the_check(app):
     return seen == ["●  Mismatch", "●  Missing"] or seen
 
 
+def moved_files_can_be_restored(app):
+    """One file, or all in sight; what cannot go back stays in the window and says why. The window closes after the last one."""
+    names = ("one", "two", "three")
+    lines = "".join(f"{hashlib.sha256(name.encode()).hexdigest()}  old/{name}\n" for name in names)
+    window = verify(app, lines.encode(), {f"new/{name}": name.encode() for name in names})
+    base = Path(window.tmp.name)
+    window._search()
+    wait(lambda: window.searched and not window.side)
+    window._open("moved")
+    moved, rows = window.moved, list(window.rows)
+    window.restore(rows[:1])
+    wait(lambda: not window.side)
+    seen = [(window.counts["ok"], window.counts["moved"], moved.shown.get_n_items(), moved.tab_labels["all"].get_label(), (base / "old/one").exists())]
+    (base / "old/two").write_bytes(b"in the way")
+    moved._ask_restore()
+    dialog = moved.get_visible_dialog()
+    seen.append(dialog.get_body())
+    dialog.close()
+    window.restore(list(moved.shown))
+    wait(lambda: not window.side)
+    spin(0.3)
+    seen.append((window.counts["ok"], [row.name for row in moved.shown], rows[1].note in labels_in(moved) and rows[1].note, (base / "old/two").read_bytes(), window.moved is moved))
+    os.remove(base / "old/two")
+    window.restore([rows[1], rows[0]])  # the first is back already
+    wait(lambda: not window.side)
+    seen.append((window.counts["ok"], window.moved, window.hero.title.get_label(), window.kind_rows["moved"].get_visible()))
+    window.destroy()
+    return seen == [(1, 2, 2, "All 2", True), "2 files get their old names and folders back. Nothing is overwritten.",
+                    (2, ["old/two"], "Something else is at the old place now", b"in the way", True), (3, None, "3 files match", False)] or seen
+
+
 def a_signed_list_is_not_edited(app):
     """Changing a signed list would break its signature; one that is forged is not worth a search."""
     sums = f"{A}  a.txt\n{A}  gone.txt\n".encode()
@@ -1056,7 +1087,7 @@ def main():
                       names_that_are_no_utf8_open, thousands_never_freeze, none_found_is_the_problem, signature_comes_first,
                       bad_signature_takes_over, size_is_fixed, missing_files_show_in_the_ring, unchecked_signature_marks_the_green_ring, ring_parts_fit, compare_shows_the_verdict, a_date_on_the_clipboard_is_no_hash, a_slow_folder_never_freezes_the_create_window, many_checks_take_turns, cancel_does_not_wait_for_missing_files, a_list_and_its_signature_share_one_window, a_big_list_never_freezes_the_desktop,
                       the_update_notice_finds_the_window_that_is_open, a_failed_update_check_gives_the_button_back, autofill_says_where_it_came_from,
-                      unwritable_folder_stops_before_hashing, a_name_an_sfv_cannot_hold_keeps_the_options, start_window_offers_what_fits, start_window_asks_for_two_files_to_compare, every_mode_opens_its_window, a_window_without_checksums_closes, files_without_checksums_share_one_window, create_window_fits_its_page, question_fits_a_fresh_window, settings_tabs_fit_in_every_language, two_files_are_compared, speed_test_opens_its_window, unlisted_files_get_a_line_that_is_no_verdict, moved_files_are_found_and_the_list_follows, an_open_table_follows_the_check, a_signed_list_is_not_edited, the_end_of_a_long_check_is_announced, a_job_keeps_the_computer_awake, an_existing_hash_file_is_added_to, about_dialog_fills):
+                      unwritable_folder_stops_before_hashing, a_name_an_sfv_cannot_hold_keeps_the_options, start_window_offers_what_fits, start_window_asks_for_two_files_to_compare, every_mode_opens_its_window, a_window_without_checksums_closes, files_without_checksums_share_one_window, create_window_fits_its_page, question_fits_a_fresh_window, settings_tabs_fit_in_every_language, two_files_are_compared, speed_test_opens_its_window, unlisted_files_get_a_line_that_is_no_verdict, moved_files_are_found_and_the_list_follows, moved_files_can_be_restored, an_open_table_follows_the_check, a_signed_list_is_not_edited, the_end_of_a_long_check_is_announced, a_job_keeps_the_computer_awake, an_existing_hash_file_is_added_to, about_dialog_fills):
             if (result := check(app)) is not True:
                 failures.append(f"{check.__name__}: {result}")
         if not overwrite_is_confirmed(app):

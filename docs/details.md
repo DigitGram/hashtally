@@ -32,6 +32,11 @@ all folders below it, and compares their content with the missing ones. A hit co
 name is another. A click on *Moved* lists these files with their place before and now,
 what changed in bold. An empty file must also have kept its name, as all empty files are alike. The search is not offered for a list of a single file.
 
+**Restore.** If the list is right and the files were moved by mistake, the arrow in a line gives that file its old name and folder back, and
+*Restore all …* does so for every file in sight (a tab or a search narrows them down). Missing folders are created, folders that become empty stay.
+Nothing is overwritten or copied: a file stays where it is, with the reason in its line, if something else is at its old place, if that place is
+on another drive or outside the folder of the hash file, or if the file was changed since the search. This works for signed lists too, as it does not touch the list.
+
 **Update list.** After a check, *Update list …* writes what it found into the hash file: the new place of moved files (their checksums stay),
 the files that are not listed yet (in the folders the list covers, see *Not listed*), and, only if you switch it on, the removal of missing files. A file that differs keeps its old
 checksum, so the next check reports it again. As with *Update* below, the list is written again as a plain one. The button is there only for a list of one algorithm that is not signed and lies

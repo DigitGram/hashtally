@@ -6,6 +6,8 @@ Sections below: hashing, reading hash files, checking their GPG signature, creat
 comparing pasted hashes, settings, and the Nautilus right-click scripts. Nothing here imports GTK, so it is easy to test.
 """
 import contextlib
+import ctypes
+import errno
 import functools
 import glob
 import hashlib
@@ -716,6 +718,63 @@ def find_moved(missing, base, files, progress=None):
                     del wanted[key]
                 break
     return found
+
+
+try:
+    _renameat2 = ctypes.CDLL(None, use_errno=True).renameat2
+    _renameat2.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+except (OSError, AttributeError):  # a C library without it
+    _renameat2 = None
+AT_FDCWD, RENAME_NOREPLACE = -100, 1
+
+
+def rename_new(src, dst):
+    """A rename that raises FileExistsError when `dst` exists, checked by the kernel in the same step.
+    shortcut: a file system that cannot do that (NFS, some FUSE mounts) gets a look right before the rename; a file born in between is lost."""
+    if _renameat2:
+        if _renameat2(AT_FDCWD, os.fsencode(src), AT_FDCWD, os.fsencode(dst), RENAME_NOREPLACE) == 0:
+            return
+        if (code := ctypes.get_errno()) not in (errno.EINVAL, errno.ENOSYS, errno.EOPNOTSUPP):
+            raise OSError(code, os.strerror(code), src, None, dst)
+    if os.path.lexists(dst):
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), dst)
+    os.rename(src, dst)
+
+
+def file_stamp(path):
+    """Tells whether a file is still the same one with the same content, without reading it; None if it is gone."""
+    try:
+        info = os.stat(path)
+    except OSError:
+        return None
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def restore_file(base, old, new, stamp):
+    """Give the file found as `new` the name `old` back that the list has for it. `stamp`: its file_stamp from before it was compared.
+    Nothing is ever overwritten or copied, and a list, which may come from anywhere, cannot send a file out of its own folder.
+    An OSError says what is in the way, in words for the user."""
+    source, target = os.path.join(base, new), os.path.join(base, *split_name(old))
+    home, folder = os.path.realpath(base), os.path.dirname(target)
+    if os.path.commonpath([home, os.path.realpath(folder)]) != home:
+        raise OSError(_("The old place is outside the folder of the hash file"))
+    if not stamp or file_stamp(source) != stamp:
+        raise OSError(_("The file was changed since the search"))
+    missing, made = [], []
+    while not os.path.isdir(folder):
+        missing.append(folder)
+        folder = os.path.dirname(folder)
+    try:
+        for folder in reversed(missing):
+            os.mkdir(folder)
+            made.append(folder)
+        rename_new(source, target)
+    except OSError as exc:
+        for folder in reversed(made):
+            with contextlib.suppress(OSError):
+                os.rmdir(folder)
+        reasons = {errno.EEXIST: _("Something else is at the old place now"), errno.EXDEV: _("The old place is on another drive")}
+        raise OSError(reasons.get(exc.errno, exc.strerror or str(exc))) from exc
 
 
 # --------------------------------------------------------------------------- comparing two files

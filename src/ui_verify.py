@@ -527,8 +527,9 @@ class VerifyWindow(BaseWindow):
             self.detail.refresh()
 
     # -- moved files, and a list that follows them
-    def _side_job(self, title, work, on_done):
-        """More reading after the check; the verdict stays on the page. `on_done(result)` runs if it went well."""
+    def _side_job(self, title, work, on_done, reads=True):
+        """More work after the check; the verdict stays on the page. `on_done(result)` runs if it went well.
+        `reads`: it reads whole files, so it waits for its turn."""
         self._busy(True)
         self.side = True
         self.current.set_title(title)
@@ -550,7 +551,7 @@ class VerifyWindow(BaseWindow):
                 self.announce(self.hero.title.get_label(), os.path.basename(self.hashfile), time.monotonic() - started)
 
         def turn(job):
-            with my_turn(job):
+            with my_turn(job) if reads else contextlib.nullcontext():
                 return work(job)
         self.job = Job(1, turn, self.file_bar.set_fraction, ended)
 
@@ -561,23 +562,63 @@ class VerifyWindow(BaseWindow):
         def work(job):
             files = core.unlisted_files(self.base, self.entries, self.hashfile, everywhere=True, progress=job.progress)
             job.expect(core.total_size(files))
-            moved = core.find_moved(missing, self.base, files, job.progress)
+            stamps = {os.path.relpath(f, self.base): core.file_stamp(f) for f in files}  # before they are read: a later change must show
+            moved = {i: (name, stamps[name]) for i, name in core.find_moved(missing, self.base, files, job.progress).items()}
             return core.unlisted_files(self.base, self.entries, self.hashfile), moved  # only the list's own folders have news for it
 
         def done(result):
             files, moved = result
             self.searched = True
-            for i, name in moved.items():
+            for i, (name, stamp) in moved.items():
                 row = self.rows[i]
-                row.status, row.found, row.moved = "moved", row.entry.digest, name
+                row.status, row.found, row.moved, row.stamp = "moved", row.entry.digest, name, stamp
                 row.size = core.file_size(os.path.join(self.base, name))
                 self.store.items_changed(i, 1, 1)
             self.counts["moved"] += len(moved)
             self.counts["missing"] -= len(moved)
-            self.unlisted = [f for f in files if os.path.relpath(f, self.base) not in set(moved.values())]
+            self.unlisted = [f for f in files if os.path.relpath(f, self.base) not in {name for name, _stamp in moved.values()}]
             if not moved:
                 self.toast(_("No moved files found"))
         self._side_job(_("Searching for moved files …"), work, done)
+
+    def restore(self, rows):
+        """Gives moved files their old name and folder back. What cannot go back stays, with the reason in its line."""
+        at = {id(row): i for i, row in enumerate(self.rows)}
+        rows = [row for row in rows if row.status == "moved" and id(row) in at]  # the list may have been updated while a dialog asked
+        if self.side or self.outcome != "done" or not rows:
+            return
+
+        def work(job):
+            job.expect(len(rows))
+            tried = []
+            with contextlib.suppress(core.Cancelled):  # what is done so far still has to show
+                for row in rows:
+                    job.progress(1)
+                    try:
+                        core.restore_file(self.base, row.name, row.moved, row.stamp)
+                        tried.append((row, None))
+                    except OSError as exc:
+                        tried.append((row, str(exc)))
+            return tried
+
+        def done(tried):
+            restored = sum(not note for _row, note in tried)
+            for row, row.note in tried:
+                if not row.note:
+                    row.status, row.moved = "ok", None
+                self.store.items_changed(at[id(row)], 1, 1)
+            self.counts["ok"] += restored
+            self.counts["moved"] -= restored
+            self._refresh_moved()
+            if restored:
+                self.toast(_n("{n} file restored", "{n} files restored", restored).format(n=restored))
+        self._side_job(_("Restoring files …"), work, done, reads=False)
+
+    def _refresh_moved(self):
+        if self.moved and self.counts["moved"]:
+            self.moved.refresh()
+        elif self.moved:
+            self.moved.close()  # nothing left to show
 
     def _ask_update(self):
         """What the list should take over: moved and new files at once, dropping the missing ones only if the user says so."""
@@ -619,6 +660,9 @@ class VerifyWindow(BaseWindow):
 
     def _update(self, moved, added, gone):
         """Writes the list, then takes it over without reading the files again: each keeps the result it had."""
+        moved = {i: name for i, name in moved.items() if self.rows[i].moved == name}  # the others were restored while the dialog was open
+        if self.side:
+            return
         checked = None if any(self.counts[k] for k in PROBLEMS) else self.began
 
         def work(job):
@@ -631,7 +675,11 @@ class VerifyWindow(BaseWindow):
             before = len(self.rows)
             self.raw, self.rows, _error = result
             for row, old in itertools.zip_longest(self.rows, kept):
-                row.status, row.found, row.moved, row.size = (old.status, old.found, old.moved, old.size) if old else ("ok", row.entry.digest, None, row.size)
+                if not old:
+                    row.status, row.found = "ok", row.entry.digest
+                    continue
+                for key in ("status", "found", "moved", "stamp", "note", "size"):
+                    setattr(row, key, getattr(old, key))
                 if row.status == "moved" and moved:  # it is where the list says now
                     row.status, row.moved = "ok", None
             self.entries = [row.entry for row in self.rows]
@@ -640,8 +688,7 @@ class VerifyWindow(BaseWindow):
             self.unlisted = [f for f in self.unlisted if f not in set(added)]
             if self.detail:
                 self.detail._searched(self.detail.entry)
-            if self.moved and not self.counts["moved"]:
-                self.moved.close()  # nothing left to show
+            self._refresh_moved()
             self.toast(_("Hash file updated"))
         self._side_job(_("Updating hash file …"), work, done)
 
