@@ -108,7 +108,11 @@ class StartWindow(BaseWindow):
     def _dropped(self, files):
         if not (paths := self._local(files)):
             return False
-        tasks, self.sums = fitting(paths)
+        try:
+            tasks, self.sums = fitting(paths)
+        except OSError:  # a hash file that we may not read
+            self.toast(_("Cannot read file"))
+            return False
         if len(tasks) == 1:
             GLib.idle_add(self._open, tasks[0], paths)  # not in here: the window must not close inside its own drop signal
         else:

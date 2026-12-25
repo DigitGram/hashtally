@@ -601,10 +601,16 @@ def start_window_offers_what_fits(app):
                  for names in (("a.txt", "a.txt.sig"), ("a.txt", "SHA256SUMS.gpg"), ("other/a.txt", "SHA256SUMS"), ("b.txt", "SHA256SUMS"), ("a.txt", "b.txt", "SHA256SUMS"), ("b.txt", "a.txt.sig"))}
         for names in (["SHA256SUMS"], ["a.txt.sig"], ["."], ["a.txt", "b.txt", "resums.txt"]):
             drop(*names)
+        with mock.patch.object(core, "is_hashfile", side_effect=PermissionError(13, "Permission denied")):  # root may read anything, so fake it
+            window = ui_start.StartWindow(app, lambda *args: opened.append(args))
+            with mock.patch.object(window, "toast") as toast:
+                window._dropped([Gio.File.new_for_path(os.path.join(tmp, "SHA256SUMS"))])
+            said = toast.call_args_list == [mock.call("Cannot read file")]
+            window.destroy()
     tasks = [(mode, *map(os.path.basename, paths)) for mode, paths in opened]
     fits = [(["create", "compare", "compare-files"], True, True), (["create", "compare-files"], True, True), (["create", "compare", "compare-files"], True, True),
             (["verify", "create"], True, True)]
-    ok = seen[:4] == fits and not any(alive for _rows, _back, alive in seen[4:]) and all_again and list(about.values()) == ["verify", "verify", "compare-files", "compare-files", "create", "compare-files"]
+    ok = seen[:4] == fits and not any(alive for _rows, _back, alive in seen[4:]) and all_again and said and list(about.values()) == ["verify", "verify", "compare-files", "compare-files", "create", "compare-files"]
     return ok and tasks == [("create", "a.txt"), ("verify", "SHA256SUMS"), ("verify", "SHA256SUMS"), ("verify", "a.txt.sig"), ("create", os.path.basename(tmp)),
                             ("create", "a.txt", "b.txt", "resums.txt")] or (seen, all_again, tasks, about)
 
