@@ -115,18 +115,10 @@ def status_page(icon, title, description=""):
     return Adw.StatusPage(icon_name=icon, title=title, description=GLib.markup_escape_text(core.shown(description)), css_classes=[kind])
 
 
-def fmt_duration(seconds):
-    m, s = divmod(int(seconds), 60)
-    h, m = divmod(m, 60)
-    if h:
-        return f"{h} h {m} min"  # units are the same in every language
-    return f"{m} min {s} s" if m else f"{s} s"
-
-
 def time_left(frac, spent):
     """The time left as text, or "" in the first seconds, before the estimate means something.
     shortcut: the estimate is the average speed of the whole run, steady for a plain hash; a disk that slows down late makes it too hopeful."""
-    return fmt_duration(spent * (1 - frac) / frac) if spent >= 5 and frac > 0 else ""
+    return core.fmt_duration(spent * (1 - frac) / frac) if spent >= 5 and frac > 0 else ""
 
 
 def progress_text(frac, total, spent):

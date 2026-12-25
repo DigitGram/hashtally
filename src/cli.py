@@ -64,11 +64,7 @@ def _plural(n, one, many):
 
 
 def _duration(seconds):
-    if seconds < 60:
-        return f"{seconds:.1f} s"
-    minutes, seconds = divmod(int(seconds), 60)
-    hours, minutes = divmod(minutes, 60)
-    return f"{hours} h {minutes} min" if hours else f"{minutes} min {seconds} s"
+    return f"{seconds:.1f} s" if seconds < 60 else core.fmt_duration(seconds)
 
 
 def _speed(total, seconds):

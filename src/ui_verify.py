@@ -16,7 +16,7 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk, Pango
 
 import core
 from i18n import N_, _, _n
-from ui_common import badge, BaseWindow, column_page, FilesDialog, fmt_duration, group, Hero, ICONS, Job, progress_text, Row, short_path, show_in_folder, signature_row, signature_texts, size_text, status_page
+from ui_common import badge, BaseWindow, column_page, FilesDialog, group, Hero, ICONS, Job, progress_text, Row, short_path, show_in_folder, signature_row, signature_texts, size_text, status_page
 
 # Problem kinds of a checked file that is there, in the order of their groups: (label, icon, colour class); the label
 # is translated where it is shown, so a language picked in the settings applies to the next window. A file that is
@@ -183,7 +183,7 @@ class DetailWindow(Adw.Window):
         if counts["missing"]:
             parts.append((_n("{n} missing", "{n} missing", counts["missing"]).format(n=counts["missing"]), "dim-label"))
         if win.outcome == "done":
-            parts.append((" · ".join((core.human_size(win.total), fmt_duration(win.spent))), "dim-label"))
+            parts.append((" · ".join((core.human_size(win.total), core.fmt_duration(win.spent))), "dim-label"))
         dots = [widget for t, c in parts for widget in (Gtk.Label(label="·", css_classes=["dim-label"]), Gtk.Label(label=t, css_classes=[c]))][1:]
         for box, widgets in ((self.signature, sig), (self.summary, dots)):
             while child := box.get_first_child():
@@ -596,7 +596,7 @@ class VerifyWindow(BaseWindow):
         else:
             title = _n("{n} file with problems", "{n} files with problems", problems).format(n=problems)
         if found and self.outcome == "done" and not distrusted:
-            details = [" · ".join((core.human_size(sum(r.size or 0 for r in self.rows)), fmt_duration(self.spent)))]  # the counts are in the lines below
+            details = [" · ".join((core.human_size(sum(r.size or 0 for r in self.rows)), core.fmt_duration(self.spent)))]  # the counts are in the lines below
         self.hero.ring.show(parts, figure, icon, plain=distrusted, emblem=emblem)
         self.hero.set(title, "\n".join(lines + details))
         self.grow()

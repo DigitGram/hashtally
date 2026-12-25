@@ -696,6 +696,14 @@ def file_size(path):
         return None
 
 
+def fmt_duration(seconds):
+    m, s = divmod(int(seconds), 60)
+    h, m = divmod(m, 60)
+    if h:
+        return f"{h} h {m} min"  # units are the same in every language
+    return f"{m} min {s} s" if m else f"{s} s"
+
+
 def human_size(n):
     """Size like "4.2 GB"; the decimal separator comes from the translation. Units of 1000, as Files shows them."""
     for unit in ("B", "kB", "MB", "GB"):
