@@ -1847,24 +1847,25 @@ def test_missing_files_are_found_under_another_name_or_in_another_folder():
 
 def test_a_search_pairs_files_with_care():
     def moved(files, listed, algo="sha256"):
-        """The search in a folder with `files` {name: content} for a list of `listed`."""
+        """The search in a folder with `files` {name: content} for a list of `listed`: what it finds, and how many entries stay missing."""
         with tempfile.TemporaryDirectory() as tmp:
             for name, data in files.items():
                 Path(tmp, name).parent.mkdir(parents=True, exist_ok=True)
                 Path(tmp, name).write_bytes(data)
-            Path(tmp, "link").symlink_to(next(iter(files)))
+            Path(tmp, "a link").symlink_to(next(iter(files)))  # sorted before them
             entries = [core.Entry(a, f"{zlib.crc32(data):08x}" if a == "crc32" else hashlib.new(a, data).hexdigest(), name) for name, data in listed for a in algo.split()]
             missing = {i: e for i, e in enumerate(entries) if not core.resolve(tmp, e.name)}
             found = core.unlisted_files(tmp, entries, os.path.join(tmp, "SUMS"), everywhere=True)
-            return {entries[i].name: name for i, name in core.find_moved(missing, tmp, found).items()}, len(missing)
+            hits = core.find_moved(missing, tmp, found)
+            return {entries[i].name: name for i, name in hits.items()}, len(missing) - len(hits)
     two = [("ok", b"ok"), ("foo", b"F")]
     assert moved({"ok": b"ok", ".Trash-1000/files/foo": b"F", "a/@eaDir/foo": b"F"}, two) == ({}, 1)  # deleted is not moved
-    assert moved({"here": b"F", "ok": b"ok"}, two) == ({"foo": "here"}, 1)  # not the link to it
-    assert moved({"ok": b"ok", "new/i.iso.md5": b"I"}, [("ok", b"ok"), ("old/i.iso.md5", b"I")]) == ({"old/i.iso.md5": "new/i.iso.md5"}, 1)  # listed: no other hash file
+    assert moved({"here": b"F", "ok": b"ok"}, two) == ({"foo": "here"}, 0)  # not the link to it
+    assert moved({"ok": b"ok", "new/i.iso.md5": b"I"}, [("ok", b"ok"), ("old/i.iso.md5", b"I")]) == ({"old/i.iso.md5": "new/i.iso.md5"}, 0)  # listed: no other hash file
     assert moved({"ok": b"ok", "d/__init__.py": b""}, [("ok", b"ok"), ("b/empty.log", b""), ("c/__init__.py", b"code")]) == ({}, 2)
-    assert moved({"ok": b"ok", "new/b/LICENSE": b"L"}, [("ok", b"ok"), ("old/a/LICENSE", b"L"), ("old/b/LICENSE", b"L")]) == ({"old/b/LICENSE": "new/b/LICENSE"}, 2)
-    assert moved({"ok": b"ok", "bar": b"F"}, two, "md5 sha256") == ({"foo": "bar"}, 2)
-    assert moved({"ok": b"ok", "bar": b"F", "sub/foo": b"F"}, two, "crc32") == ({"foo": "sub/foo"}, 1)
+    assert moved({"ok": b"ok", "new/b/LICENSE": b"L"}, [("ok", b"ok"), ("old/a/LICENSE", b"L"), ("old/b/LICENSE", b"L")]) == ({"old/b/LICENSE": "new/b/LICENSE"}, 1)
+    assert moved({"ok": b"ok", "bar": b"F"}, two, "md5 sha256") == ({"foo": "bar"}, 0)  # both checksums
+    assert moved({"ok": b"ok", "bar": b"F", "sub/foo": b"F"}, two, "crc32") == ({"foo": "sub/foo"}, 0)
     assert moved({"ok": b"ok", "bar": b"F"}, two, "crc32") == ({}, 1)  # 32 bits prove too little without the name
 
 

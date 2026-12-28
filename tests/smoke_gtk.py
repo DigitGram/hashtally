@@ -952,8 +952,13 @@ def an_open_table_follows_the_check(app):
     window._redraw_lists()
     spin(0.3)
     seen = [text for text in labels_in(window.detail) if text.startswith("●  ")]
+    Path(window.tmp.name, "gone.txt").write_bytes(b"alpha")
+    window._retry()
+    wait(lambda: window.outcome)
+    spin(0.3)
+    seen += [text for text in labels_in(window.detail) if text.startswith("●  ")]
     window.destroy()
-    return seen == ["●  Mismatch", "●  Missing"] or seen
+    return seen == ["●  Mismatch", "●  Missing", "●  Verified", "●  Verified"] or seen
 
 
 def moved_files_can_be_restored(app):
@@ -1009,6 +1014,7 @@ def moved_files_are_handled_with_care(app):
     window._retry()
     seen.append(moved.restore_btn.get_sensitive())
     wait(lambda: window.outcome)
+    seen.append(len(window.unlisted))  # looked for again
     search()
     seen.append((len(window.unlisted), moved.tab_labels["all"].get_label(), moved.shown.get_n_items(), window.counts["moved"]))
     window.sig = core.Signature("bad")
@@ -1022,7 +1028,97 @@ def moved_files_are_handled_with_care(app):
     wait(lambda: not window.side)
     seen.append((window.moved, window.counts["ok"], moved.get_visible()))
     window.destroy()
-    return seen == [(1, "All 1", True), True, False, (0, "All 2", 2, 2), (False, False, True), (None, 3, False)] or seen
+    return seen == [(1, "All 1", True), True, False, 0, (0, "All 2", 2, 2), (False, False, True), (None, 3, False)] or seen
+
+
+def an_update_keeps_up_with_the_files(app):
+    """Between a search and the end of an update files change, vanish, go back or turn up: the list says what is true at the end."""
+    one, two = (hashlib.sha256(n).hexdigest() for n in (b"one", b"two"))
+
+    def start(sums, files):
+        window = verify(app, sums.encode(), files)
+        window._search()
+        wait(lambda: window.searched and not window.side)
+        return window, Path(window.tmp.name)
+
+    def end(window):
+        """The names in the list and the states of its lines, once nothing runs."""
+        wait(lambda: window.outcome and not window.side)
+        spin(0.3)  # longer than an update waits before it looks again
+        wait(lambda: window.outcome and not window.side)
+        names = [e.name for e in core.parse(window.hashfile)]
+        window.destroy()
+        return names, [row.status for row in window.rows]
+    sums, files, seen = f"{one}  old/one\n{A}  a\n", {"a": b"alpha", "new/one": b"one", "extra": b"extra", "more": b"more"}, []
+
+    window, base = start(sums, files)
+    (base / "new/one").write_bytes(b"changed")
+    (base / "extra").unlink()
+    window._update({0: "new/one"}, [str(base / "extra"), str(base / "more")], set())
+    seen.append(end(window) == (["old/one", "a", "more"], ["moved", "ok", "ok"]))
+
+    window, base = start(sums, files)
+    restore = core.restore_file
+    with mock.patch.object(core, "restore_file", lambda *a: (time.sleep(0.3), restore(*a))[1]):
+        window.restore(window.rows[:1])
+        window._update({0: "new/one"}, [], set())
+        wait(lambda: not window.side)
+    seen.append(end(window) == (["old/one", "a"], ["ok", "ok"]))
+
+    window, base = start(sums + f"{two}  old/two\n", files)
+    (base / "new/two").write_bytes(b"two")
+    window._search()
+    window._update({}, [], {2})
+    seen.append(end(window) == (["old/one", "a", "old/two"], ["moved", "ok", "moved"]))
+
+    window, base = start(sums + f"{two}  old/two\n", files)
+    check = core.check
+    with mock.patch.object(core, "check", lambda *a: (time.sleep(0.3), check(*a))[1]):
+        (base / "old").mkdir()
+        (base / "old/two").write_bytes(b"two")
+        window._retry()
+        window._update({}, [str(base / "extra")], set())
+        wait(lambda: window.outcome)
+    seen.append(end(window) == (["old/one", "a", "old/two", "extra"], ["moved", "ok", "ok", "ok"]))
+    return seen == [True] * 4 or seen
+
+
+def a_file_is_found_for_one_line_only(app):
+    """Unless both lines mean the same file. What was found is no news for the list, and a second search does not find it again."""
+    one, md5 = hashlib.sha256(b"one").hexdigest(), hashlib.md5(b"one").hexdigest()
+    seen = []
+    window = verify(app, f"{one}  old/one\n{one}  old/uno\n{A}  old/a\n".encode(), {"old/a": b"alpha", "old/renamed": b"one"})
+    window.unlisted = [os.path.join(window.tmp.name, "old/renamed")]
+    for again in (window._search, window._search, window._retry):
+        window.searched = False
+        again()
+        wait(lambda: window.outcome and not window.side and (window.searched or again == window._retry))
+        seen.append((window.counts["moved"], window.counts["missing"], window.unlisted))
+    window.destroy()
+    window = verify(app, f"{one}  ./one\n{md5}  one\n{A}  a\n".encode(), {"a": b"alpha", "sub/one": b"one"})
+    window._search()
+    wait(lambda: window.searched and not window.side)
+    window.restore(list(window.rows))
+    wait(lambda: not window.side)
+    seen.append([row.status for row in window.rows])
+    window.destroy()
+    return seen == [(1, 1, [])] * 3 + [["ok"] * 3] or seen
+
+
+def nothing_is_restored_before_gpg_has_answered(app):
+    answer = threading.Event()
+    window = verify(app, f"{hashlib.sha256(b'one').hexdigest()}  old/one\n{A}  a\n".encode(), {"a": b"alpha", "new/one": b"one", "SUMS.asc": b"x"},
+                    lambda args, data=None: (answer.wait(10), core.Signature("good", "AB12", "X", "A" * 40))[1])
+    window._search()
+    wait(lambda: window.searched and not window.side)
+    window._open("moved")
+    window.restore(list(window.rows))
+    seen = [window.side, window.moved.restore_btn.get_sensitive()]
+    answer.set()
+    wait(lambda: window.sig)
+    seen.append(window.moved.restore_btn.get_sensitive())
+    window.destroy()
+    return seen == [False, False, True] or seen
 
 
 def thousands_of_moved_files_never_freeze(app):
@@ -1151,7 +1247,7 @@ def main():
                       names_that_are_no_utf8_open, thousands_never_freeze, none_found_is_the_problem, signature_comes_first,
                       bad_signature_takes_over, size_is_fixed, missing_files_show_in_the_ring, unchecked_signature_marks_the_green_ring, ring_parts_fit, compare_shows_the_verdict, a_date_on_the_clipboard_is_no_hash, a_slow_folder_never_freezes_the_create_window, many_checks_take_turns, cancel_does_not_wait_for_missing_files, a_list_and_its_signature_share_one_window, a_big_list_never_freezes_the_desktop,
                       the_update_notice_finds_the_window_that_is_open, a_failed_update_check_gives_the_button_back, autofill_says_where_it_came_from,
-                      unwritable_folder_stops_before_hashing, a_name_an_sfv_cannot_hold_keeps_the_options, start_window_offers_what_fits, start_window_asks_for_two_files_to_compare, every_mode_opens_its_window, a_window_without_checksums_closes, files_without_checksums_share_one_window, create_window_fits_its_page, question_fits_a_fresh_window, settings_tabs_fit_in_every_language, two_files_are_compared, speed_test_opens_its_window, unlisted_files_get_a_line_that_is_no_verdict, moved_files_are_found_and_the_list_follows, moved_files_can_be_restored, moved_files_are_handled_with_care, thousands_of_moved_files_never_freeze, an_open_table_follows_the_check, a_signed_list_is_not_edited, the_end_of_a_long_check_is_announced, a_job_keeps_the_computer_awake, an_existing_hash_file_is_added_to, about_dialog_fills):
+                      unwritable_folder_stops_before_hashing, a_name_an_sfv_cannot_hold_keeps_the_options, start_window_offers_what_fits, start_window_asks_for_two_files_to_compare, every_mode_opens_its_window, a_window_without_checksums_closes, files_without_checksums_share_one_window, create_window_fits_its_page, question_fits_a_fresh_window, settings_tabs_fit_in_every_language, two_files_are_compared, speed_test_opens_its_window, unlisted_files_get_a_line_that_is_no_verdict, moved_files_are_found_and_the_list_follows, moved_files_can_be_restored, moved_files_are_handled_with_care, an_update_keeps_up_with_the_files, a_file_is_found_for_one_line_only, nothing_is_restored_before_gpg_has_answered, thousands_of_moved_files_never_freeze, an_open_table_follows_the_check, a_signed_list_is_not_edited, the_end_of_a_long_check_is_announced, a_job_keeps_the_computer_awake, an_existing_hash_file_is_added_to, about_dialog_fills):
             if (result := check(app)) is not True:
                 failures.append(f"{check.__name__}: {result}")
         if not overwrite_is_confirmed(app):
