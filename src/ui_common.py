@@ -923,9 +923,12 @@ class BaseWindow(Adw.ApplicationWindow):
             self.set_default_size(width, max(height, self.page_height(extra)))
         return GLib.SOURCE_REMOVE
 
+    def is_watched(self):
+        return self.is_active()
+
     def announce(self, title, body, spent):
         """Work of `spent` seconds is over: a notification if nobody is looking. Quick work needs none, it ends before the user turns away."""
-        if spent >= 5 and not self.is_active():
+        if spent >= 5 and not self.is_watched():
             Notice(self, title, core.shown(body))
 
     def toast(self, text):

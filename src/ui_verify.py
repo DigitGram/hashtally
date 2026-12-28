@@ -387,6 +387,9 @@ class VerifyWindow(BaseWindow):
                 window.destroy()
         self.detail = self.moved = None
 
+    def is_watched(self):
+        return any(window and window.is_active() for window in (self, self.detail, self.moved))
+
     def _redraw_lists(self):
         """Many rows changed."""
         if self.moved and not self.counts["moved"]:  # nothing left to show; not close(): that would only end a question it asks
