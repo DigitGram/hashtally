@@ -1852,11 +1852,14 @@ def test_a_search_pairs_files_with_care():
             for name, data in files.items():
                 Path(tmp, name).parent.mkdir(parents=True, exist_ok=True)
                 Path(tmp, name).write_bytes(data)
+            Path(tmp, "link").symlink_to(next(iter(files)))
             entries = [core.Entry(a, f"{zlib.crc32(data):08x}" if a == "crc32" else hashlib.new(a, data).hexdigest(), name) for name, data in listed for a in algo.split()]
             missing = {i: e for i, e in enumerate(entries) if not core.resolve(tmp, e.name)}
             found = core.unlisted_files(tmp, entries, os.path.join(tmp, "SUMS"), everywhere=True)
             return {entries[i].name: name for i, name in core.find_moved(missing, tmp, found).items()}, len(missing)
     two = [("ok", b"ok"), ("foo", b"F")]
+    assert moved({"ok": b"ok", ".Trash-1000/files/foo": b"F", "a/@eaDir/foo": b"F"}, two) == ({}, 1)  # deleted is not moved
+    assert moved({"here": b"F", "ok": b"ok"}, two) == ({"foo": "here"}, 1)  # not the link to it
     assert moved({"ok": b"ok", "d/__init__.py": b""}, [("ok", b"ok"), ("b/empty.log", b""), ("c/__init__.py", b"code")]) == ({}, 2)
     assert moved({"ok": b"ok", "new/b/LICENSE": b"L"}, [("ok", b"ok"), ("old/a/LICENSE", b"L"), ("old/b/LICENSE", b"L")]) == ({"old/b/LICENSE": "new/b/LICENSE"}, 2)
     assert moved({"ok": b"ok", "bar": b"F"}, two, "md5 sha256") == ({"foo": "bar"}, 2)
