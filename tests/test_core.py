@@ -1868,6 +1868,37 @@ def test_a_search_pairs_files_with_care():
     assert moved({"ok": b"ok", "bar": b"F"}, two, "crc32") == ({}, 1)  # 32 bits prove too little without the name
 
 
+def listing(tmp, files, listed, sfv=False):
+    """The folder `tmp` with `files` {name: content} and a list of `listed` (content, name as the line spells it); names are bytes."""
+    tmp = os.fsencode(tmp)
+    for name, data in files.items():
+        os.makedirs(os.path.dirname(os.path.join(tmp, name)), exist_ok=True)
+        with open(os.path.join(tmp, name), "wb") as f:
+            f.write(data)
+    out = os.path.join(tmp, b"x.sfv" if sfv else b"SUMS")
+    with open(out, "wb") as f:
+        f.writelines(b"%s %08x\n" % (name, zlib.crc32(data)) if sfv else hashlib.sha256(data).hexdigest().encode() + b"  " + name + b"\n" for data, name in listed)
+    return os.fsdecode(out)
+
+
+def test_a_list_from_windows_keeps_its_folders_in_an_update():
+    a, b, new = b"alpha", b"beta", b"new"
+    windows = [(a, b"dir\\a.txt"), (b, b"gone\\b.txt")]
+    for sfv in (False, True):
+        with tempfile.TemporaryDirectory() as tmp:
+            out, added = listing(tmp, {b"dir/a.txt": a, b"dir/n.txt": new}, windows, sfv), os.path.join(tmp, "dir/n.txt")
+            before = Path(out).read_bytes()
+            for update in (lambda: core.edit_hashfile(out, before, {}, set(), [added]), lambda: core.write_update(core.plan_update([added], tmp, out), tmp, out, False)):
+                Path(out).write_bytes(before)
+                update()
+                assert core.split_name(core.parse(out)[1]) == ("gone", "b.txt"), Path(out).read_bytes()
+            assert (b"gone\\b.txt" in Path(out).read_bytes()) == sfv  # nothing is escaped there: Windows keeps its own spelling
+    with tempfile.TemporaryDirectory() as tmp:
+        out = listing(tmp, {b"dir/a.txt": a}, [])
+        Path(out).write_text(f"\\{A}  dir\\\\b.txt\n\\{A}  no\\\\folder\n")  # as HashTally 1.8 left it
+        assert [core.split_name(e) for e in core.parse(out)] == [("dir", "b.txt"), ("", "no\\folder")]
+
+
 def test_a_list_changed_during_the_hashing_is_not_overwritten():
     with tempfile.TemporaryDirectory() as tmp:
         for name in ("a", "b", "new"):

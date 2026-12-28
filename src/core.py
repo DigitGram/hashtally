@@ -224,7 +224,13 @@ def parse(path, raw=None):
     if not any(e.digest for e in entries):
         return []
     base, listed = os.path.dirname(path), {e.name for e in entries}
-    return [e._replace(name=real_name(base, e.name, listed)) if e.digest else e for e in entries]
+    return [e._replace(name=real_name(base, e.name, listed), exact=e.exact and not _was_windows(base, e.name)) if e.digest else e for e in entries]
+
+
+def _was_windows(base, name):
+    """An escaped "dir\\b" with a folder "dir": HashTally 1.8 escaped the names in a list from Windows when it updated it."""
+    folder = os.path.dirname(name.replace("\\", "/"))
+    return "\\" in name and folder != "/" and os.path.isdir(os.path.join(base, folder))
 
 
 def resolve(base, name):
@@ -489,6 +495,12 @@ def write_atomic(path, text):
         raise
 
 
+def _old_line(algo, base, entry, digest):
+    """The line of an entry that stays. Its backslashes from Windows become slashes: escaped, they would be part of the name from then on."""
+    exact = algo == "crc32" or entry.exact or os.path.isfile(os.path.join(base, entry.name))
+    return _line(algo, entry.name if exact else entry.name.replace("\\", "/"), digest)
+
+
 def _line(algo, rel, digest):
     """One line of a hash file: SFV for CRC32, else GNU style ("hash  name") with the escaping GNU uses for odd names."""
     if algo == "crc32":
@@ -617,7 +629,7 @@ def write_update(plan, base, out, drop_gone, progress=None):
         if drop_gone and resolve(base, e.name) is None:
             continue
         kept.add(key)
-        lines.append(_line(plan.algo, e.name, digests.get(key, e.digest)))
+        lines.append(_old_line(plan.algo, base, e, digests.get(key, e.digest)))
     for f, key in plan.todo:
         if key not in kept:
             lines.append(_line(plan.algo, os.path.relpath(f, base), digests[key]))
@@ -654,7 +666,7 @@ def edit_hashfile(out, raw, moved, gone, added, checked=None, progress=None):
     algo, stamp = _one_algo(raw, entries), checked or os.stat(out).st_mtime_ns
     names = [os.path.relpath(f, base) for f in added]
     refuse_sfv_names(algo, [*moved.values(), *names])
-    lines = [_line(algo, moved.get(i, e.name), e.digest) for i, e in enumerate(entries) if i not in gone]
+    lines = [_line(algo, moved[i], e.digest) if i in moved else _old_line(algo, base, e, e.digest) for i, e in enumerate(entries) if i not in gone]
     lines += [_line(algo, name, hash_file(f, [algo], progress)[algo]) for name, f in zip(names, added)]
     still_ours()  # the hashing can take hours
     _store(algo, lines, out, stamp)
