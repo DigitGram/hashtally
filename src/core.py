@@ -127,7 +127,7 @@ def speed_advice(speeds):
 
 # --------------------------------------------------------------------------- reading hash files
 
-Entry = namedtuple("Entry", "algo digest name")  # algo is None if the digest length is unknown
+Entry = namedtuple("Entry", "algo digest name exact", defaults=(False,))  # algo: None if the digest length is unknown. exact: a backslash belongs to the name
 
 _BSD = re.compile(r"^(MD5|SHA(?:1|224|256|384|512)|BLAKE2b)\s*\((.+)\)\s*=\s*([0-9a-f]+)$", re.I)  # SHA256 (file) = hash
 _GNU = re.compile(r"^\\?([0-9a-f]{32,128}) [ *](.+)$", re.I)                              # hash  file
@@ -170,19 +170,22 @@ def _entry_of(path, line, is_sfv):
         return Entry(_algo_of(path, line), line.lower(), Path(path).stem)  # suffix the stem is the file itself
     if (m := _GNU.match(full.lstrip())) and m[2].strip():
         name = m[2]
-        if line[0] == "\\":  # GNU escapes backslash, newline and carriage return in names
+        if exact := line[0] == "\\":  # GNU escapes backslash, newline and carriage return in names
             name = re.sub(r"\\(.)", lambda e: {"n": "\n", "r": "\r"}.get(e[1], e[1]), name)
-        return Entry(_algo_of(path, m[1]), m[1].lower(), name)
+        return Entry(_algo_of(path, m[1]), m[1].lower(), name, exact)
     return Entry(None, "", line)
+
+
+def _latin1(name):
+    """A name with bytes that are no UTF-8, read as Latin-1; any other name as it is."""
+    raw = os.fsencode(name)
+    return name if raw == name.encode("utf-8", "replace") else raw.decode("latin-1")
 
 
 def real_name(base, name, listed=()):
     """`name` as the list spells it if that file is there or nothing else fits. Otherwise the blanks around it may be the list's own (columns, an
     edit by hand), and bytes that are no UTF-8 may be Latin-1 from an old Windows tool whose file has a UTF-8 name here. A spelling that is `listed` itself belongs to that entry."""
-    raw = os.fsencode(name)
-    spellings = [name, name.strip()]
-    if raw != name.encode("utf-8", "replace"):
-        spellings += [raw.decode("latin-1"), raw.decode("latin-1").strip()]
+    spellings = [name, name.strip(), _latin1(name), _latin1(name).strip()]
     return next((s for s in spellings if (s == name or s not in listed) and resolve(base, s)), name) if len(set(spellings)) > 1 else name
 
 
@@ -687,9 +690,10 @@ def unlisted_files(base, entries, hashfile, everywhere=False, progress=lambda n:
     return sorted(found)
 
 
-def split_name(name):
-    """(folder, name) of an entry; a list from Windows separates them with backslashes."""
-    return os.path.split(os.path.normpath(name.replace("\\", "/")))
+def split_name(entry):
+    """(folder, name) of the file an entry stands for, as it is called here: a list from Windows separates folders with backslashes, and its
+    names may be in Latin-1."""
+    return os.path.split(os.path.normpath(_latin1(entry.name if entry.exact else entry.name.replace("\\", "/"))))
 
 
 def _endings(folder, name):
@@ -706,7 +710,7 @@ def find_moved(missing, base, files, progress=None):
     left = [i for i, e in missing.items() if e.algo]
     algos = sorted({missing[i].algo for i in left})
     for i in reversed(left):  # the first entry comes last: pop() takes it first
-        entry, place = missing[i], split_name(missing[i].name)
+        entry, place = missing[i], split_name(missing[i])
         names.add(place[1])
         listed.setdefault(place, []).append(i)
         for ending in _endings(*place):
@@ -727,7 +731,7 @@ def find_moved(missing, base, files, progress=None):
             while places and places[-1] in found:
                 places.pop()
             if places:
-                for i in listed[split_name(missing[places[-1]].name)]:  # a list may have two checksums for one file
+                for i in listed[split_name(missing[places[-1]])]:  # a list may have two checksums for one file
                     if digests[missing[i].algo] == missing[i].digest:
                         found[i] = rel
                 break
@@ -764,12 +768,12 @@ def file_stamp(path):
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
-def restore_file(base, old, new, stamp):
-    """Give the file found as `new` the name `old` back that the list has for it. `stamp`: its file_stamp from before it was compared.
+def restore_file(base, entry, new, stamp):
+    """Give the file found as `new` the name back that its `entry` has, and return that name. `stamp`: its file_stamp from before it was compared.
     Nothing is ever overwritten or copied, and a list, which may come from anywhere, cannot send a file out of its own folder.
     An OSError says what is in the way, in words for the user."""
-    source, target = os.path.join(base, new), os.path.join(base, *split_name(old))
-    home = os.path.realpath(base)
+    name = os.path.join(*split_name(entry))
+    source, target, home = os.path.join(base, new), os.path.join(base, name), os.path.realpath(base)
     folder = os.path.dirname(target)
     if os.path.commonpath([home, os.path.realpath(folder)]) != home:
         raise OSError(_("The old place is outside the folder of the hash file"))
@@ -790,6 +794,7 @@ def restore_file(base, old, new, stamp):
                 os.rmdir(folder)
         reasons = {errno.EEXIST: _("Something else is at the old place now"), errno.EXDEV: _("The old place is on another drive")}
         raise OSError(reasons.get(exc.errno, exc.strerror or str(exc))) from exc
+    return name
 
 
 # --------------------------------------------------------------------------- comparing two files

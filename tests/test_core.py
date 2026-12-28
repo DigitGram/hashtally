@@ -83,13 +83,13 @@ def test_parse_formats():
             return core.parse(path)
 
         gnu = parse("SHA256SUMS", f"{A}  a.txt\n{B} *sub dir/b.txt\n# comment\n")
-        assert gnu == [("sha256", A, "a.txt"), ("sha256", B, "sub dir/b.txt")]
-        assert parse("x.sha256", f"SHA256 (a.txt) = {A.upper()}\n") == [("sha256", A, "a.txt")]
-        assert parse("x.sfv", "; made by tool\na b.bin DEADBEEF\n") == [("crc32", "deadbeef", "a b.bin")]
-        assert parse("file.iso.md5", "d41d8cd98f00b204e9800998ecf8427e\n") == \
+        assert [e[:3] for e in gnu] == [("sha256", A, "a.txt"), ("sha256", B, "sub dir/b.txt")]
+        assert [e[:3] for e in parse("x.sha256", f"SHA256 (a.txt) = {A.upper()}\n")] == [("sha256", A, "a.txt")]
+        assert [e[:3] for e in parse("x.sfv", "; made by tool\na b.bin DEADBEEF\n")] == [("crc32", "deadbeef", "a b.bin")]
+        assert [e[:3] for e in parse("file.iso.md5", "d41d8cd98f00b204e9800998ecf8427e\n")] == \
             [("md5", "d41d8cd98f00b204e9800998ecf8427e", "file.iso")]
         windows = parse("w.sha256", b"\xef\xbb\xbf" + f"{A}  dir\\a.txt\r\n".encode(), mode="wb")
-        assert windows == [("sha256", A, "dir\\a.txt")]
+        assert [e[:3] for e in windows] == [("sha256", A, "dir\\a.txt")]
         assert parse("odd.txt", f"{'a' * 33}  a.txt\n")[0].algo is None
         assert parse("SHA256SUMS", f"{A}\n") == []  # no suffix: the "file" would be the hash file itself
 
@@ -115,7 +115,7 @@ def test_parse_clearsigned_reads_only_the_signed_part():
             sums.write_text(f"{first}\nHash: SHA512\n\n{B}  evil.exe\n{head}{A}  a.txt\n{tail}")
             assert core.parse(sums) == [], repr(first)
         sfv.write_text(f"{head}- -dash.bin DEADBEEF\n{tail}")  # "- " escapes a line that starts with a dash
-        assert core.parse(sfv) == [("crc32", "deadbeef", "-dash.bin")]
+        assert [e[:3] for e in core.parse(sfv)] == [("crc32", "deadbeef", "-dash.bin")]
 
 
 def test_a_bom_in_front_of_the_armor_is_no_clearsigned_file():
@@ -1865,7 +1865,13 @@ def test_a_search_pairs_files_with_care():
 
 
 def test_an_entry_splits_into_folder_and_name():
-    assert core.split_name("./d\\\\x.txt") == ("d", "x.txt") and core.split_name("x") == ("", "x")
+    assert core.split_name(core.Entry("", "", "./d\\x.txt")) == ("d", "x.txt") and core.split_name(core.Entry("", "", "x")) == ("", "x")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp, "SUMS")
+        out.write_bytes(f"\\{A}  a\\\\b\n{A}  c\\d\n{A}  ".encode() + b"\xe4.txt\n")
+        # an escaped backslash is part of the name, a plain one is from Windows; so are names in Latin-1
+        assert [core.split_name(e) for e in core.parse(str(out))] == [("", "a\\b"), ("c", "d"), ("", "ä.txt")]
+
 
 def test_a_moved_file_goes_back_but_never_over_another_one():
     with tempfile.TemporaryDirectory() as tmp:
@@ -1877,7 +1883,7 @@ def test_a_moved_file_goes_back_but_never_over_another_one():
             """The reason why it did not work, or None."""
             before = sorted(str(p) for p in Path(tmp).rglob("*"))
             try:
-                core.restore_file(str(base), old, new, stamp or core.file_stamp(base / new))
+                core.restore_file(str(base), core.Entry("sha256", "", old), new, stamp or core.file_stamp(base / new))
             except OSError as exc:
                 assert sorted(str(p) for p in Path(tmp).rglob("*")) == before, old  # not even an empty folder is left
                 return str(exc)
@@ -2065,7 +2071,7 @@ def test_blanks_added_to_a_signed_line_do_not_change_the_name():
             assert entry.name == "a.iso" and core.check(tmp, entry)[0] == "bad", (blanks, entry)
             if not blanks.strip("\r"):  # a detached signature in text mode does not cover these either
                 sums.write_bytes(f"{A}  a.iso{blanks}\n".encode())
-                assert core.parse(sums) == [entry], blanks
+                assert [e[:3] for e in core.parse(sums)] == [entry[:3]], blanks
             planted.unlink()
 
 

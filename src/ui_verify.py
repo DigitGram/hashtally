@@ -618,20 +618,20 @@ class VerifyWindow(BaseWindow):
                 for same in files.values():
                     job.progress(1)
                     try:
-                        core.restore_file(self.base, same[0].name, same[0].moved, same[0].stamp)
-                        tried.append((same, None))
+                        tried.append((same, core.restore_file(self.base, same[0].entry, same[0].moved, same[0].stamp), None))
                     except OSError as exc:
-                        tried.append((same, str(exc)))
+                        tried.append((same, None, str(exc)))
             return tried
 
         def done(tried):
             restored = 0
-            for same, note in tried:
+            for same, name, note in tried:
                 restored += not note
                 for row in same:
                     row.note = note
                     if not note:
-                        row.status, row.moved = "ok", None
+                        row.name, row.status, row.moved = name, "ok", None
+                        row.entry = row.entry._replace(name=name)
                         self.counts["ok"] += 1
                         self.counts["moved"] -= 1
             self._redraw_lists()
