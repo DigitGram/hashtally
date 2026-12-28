@@ -642,14 +642,17 @@ def edit_hashfile(out, raw, moved, gone, added, checked=None, progress=None):
     positions in `gone` go, the files `added` are hashed and put at the end. `raw`: the bytes the positions belong to.
     `checked`: when the check began, if every file passed. It becomes the date of the list, so the next update hashes what was changed
     since. Without it the old date stays: a file that differs keeps its old hash here, and must still count as changed then."""
-    if read_hashfile(out) != raw:
-        raise OSError(_("The hash file was changed meanwhile. Please verify it again."))
+    def still_ours():
+        if read_hashfile(out) != raw or _signed_or_link(out):
+            raise OSError(_("The hash file was changed meanwhile. Please verify it again."))
+    still_ours()
     base, entries = os.path.dirname(out), parse(out, raw)
     algo, stamp = _one_algo(raw, entries), checked or os.stat(out).st_mtime_ns
     names = [os.path.relpath(f, base) for f in added]
     refuse_sfv_names(algo, [*moved.values(), *names])
     lines = [_line(algo, moved.get(i, e.name), e.digest) for i, e in enumerate(entries) if i not in gone]
     lines += [_line(algo, name, hash_file(f, [algo], progress)[algo]) for name, f in zip(names, added)]
+    still_ours()  # the hashing can take hours
     _store(algo, lines, out, stamp)
 
 

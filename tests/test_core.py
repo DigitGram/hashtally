@@ -1868,6 +1868,20 @@ def test_a_search_pairs_files_with_care():
     assert moved({"ok": b"ok", "bar": b"F"}, two, "crc32") == ({}, 1)  # 32 bits prove too little without the name
 
 
+def test_a_list_changed_during_the_hashing_is_not_overwritten():
+    with tempfile.TemporaryDirectory() as tmp:
+        for name in ("a", "b", "new"):
+            Path(tmp, name).write_bytes(b"alpha")
+        out = Path(tmp, "SHA256SUMS")
+        for spoil in (lambda: out.write_text(f"{B}  other\n"), lambda: Path(tmp, "SHA256SUMS.asc").write_text("signature")):
+            core.write_hashfile([os.path.join(tmp, n) for n in ("a", "b")], tmp, "sha256", str(out))
+            try:
+                core.edit_hashfile(str(out), out.read_bytes(), {}, set(), [os.path.join(tmp, "new")], progress=lambda n: spoil())
+                raise AssertionError("written over")
+            except OSError as exc:
+                assert "meanwhile" in str(exc) and "new" not in out.read_text()
+
+
 def test_an_entry_splits_into_folder_and_name():
     assert core.split_name(core.Entry("", "", "./d\\x.txt")) == ("d", "x.txt") and core.split_name(core.Entry("", "", "x")) == ("", "x")
     with tempfile.TemporaryDirectory() as tmp:
