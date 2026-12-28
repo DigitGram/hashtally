@@ -23,8 +23,8 @@ CHANGES = {(True, False): ("name", N_("Name changed"), "ht-moved", "document-edi
 
 def change(row):
     """The entry of CHANGES for a moved row."""
-    (old_folder, old_name), (folder, name) = core.split_name(row.entry), os.path.split(row.moved)
-    return CHANGES[old_name != name, old_folder != folder]
+    (old_folder, old_name), (folder, name) = core.split_name(row.entry), os.path.split(core.plain(row.moved))
+    return CHANGES[old_name != name or old_folder == folder, old_folder != folder]  # neither: the name is only spelled in other bytes
 
 
 def path_markup(path, other):
@@ -102,7 +102,7 @@ class MovedWindow(ListWindow):
         if not row.moved:  # the list was just updated: this line is about to go
             return
         _kind, heading, color, icon = change(row)
-        before, now = core.split_name(row.entry), os.path.split(row.moved)
+        before, now = core.split_name(row.entry), os.path.split(core.plain(row.moved))
         card.icon.set_from_icon_name(icon)
         card.icon.set_css_classes(["ht-badge", color])
         card.what.set_label(_(heading))

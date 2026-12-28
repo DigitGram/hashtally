@@ -1881,6 +1881,26 @@ def listing(tmp, files, listed, sfv=False):
     return os.fsdecode(out)
 
 
+def test_a_moved_file_goes_back_however_the_list_spells_it():
+    a, b = b"alpha", b"beta"
+    for files, listed, sfv, back in (
+            ({b"b": b, b"sub/a.bin": a}, [(a, b"a.bin      "), (b, b"b          ")], True, b"a.bin"),  # columns
+            ({b"b": b, b"sub/a.bin": a}, [(a, b" a.bin"), (b, b"b")], False, b"a.bin"),
+            ({b"b": b, b"sub/ a.bin": a}, [(a, b" a.bin"), (b, b"b")], False, b" a.bin"),  # the blank is the file's own
+            ({b"m\xfc/b": b, b"new/\xe4": a}, [(a, b"m\xfc/\xe4"), (b, b"m\xfc/b")], False, b"m\xfc/\xe4"),  # an old disk: still Latin-1
+            ({b"m\xfc/b": b, b"new/\xe4": a}, [(a, b"m\xfc/\xe4"), (b, b"m\xfc/b")], True, b"m\xfc/\xe4"),
+            ({"mü/b".encode(): b, "new/ä".encode(): a}, [(a, b"m\xfc/\xe4"), (b, b"m\xfc/b")], False, "mü/ä".encode()),  # only the list is old
+            ({"mü/b".encode(): b, b"new/a": a}, [(a, b"m\xfc/a"), (b, b"m\xfc/b")], False, "mü/a".encode())):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = listing(tmp, files, listed, sfv)
+            entries = core.parse(out)
+            found = core.find_moved({0: entries[0]}, tmp, core.unlisted_files(tmp, entries, out, everywhere=True))
+            assert found, listed
+            core.restore_file(tmp, entries[0], found[0], core.file_stamp(os.path.join(tmp, found[0])))
+            assert os.path.isfile(os.path.join(os.fsencode(tmp), back)), (listed, list(os.walk(os.fsencode(tmp))))
+            assert core.resolve(tmp, core.parse(out)[0].name), listed  # the list finds it again
+
+
 def test_a_list_from_windows_keeps_its_folders_in_an_update():
     a, b, new = b"alpha", b"beta", b"new"
     windows = [(a, b"dir\\a.txt"), (b, b"gone\\b.txt")]

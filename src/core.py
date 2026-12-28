@@ -717,10 +717,25 @@ def unlisted_files(base, entries, hashfile, everywhere=False, progress=lambda n:
     return sorted(found)
 
 
+def plain(name):
+    """A name as it is compared and shown: bytes that are no UTF-8 read as Latin-1, and no blanks around it, which may be the list's own."""
+    return _latin1(name).strip()
+
+
+def _path(entry):
+    return entry.name if entry.exact else entry.name.replace("\\", "/")  # a list from Windows
+
+
 def split_name(entry):
-    """(folder, name) of the file an entry stands for, as it is called here: a list from Windows separates folders with backslashes, and its
-    names may be in Latin-1."""
-    return os.path.split(os.path.normpath(_latin1(entry.name if entry.exact else entry.name.replace("\\", "/"))))
+    """(folder, name) of the file an entry stands for, in its plain spelling."""
+    return os.path.split(os.path.normpath(plain(_path(entry))))
+
+
+def _old_name(base, entry, new):
+    """Where the file found as `new` was. Spelled as in the list, if its folder or the file is still spelled like that; else plain."""
+    listed, better = os.path.split(os.path.normpath(_path(entry))), split_name(entry)
+    kept = (os.path.isdir(os.path.join(base, listed[0])), listed[1] == os.path.basename(new))
+    return os.path.join(*(listed if any(a != b and k for a, b, k in zip(listed, better, kept)) else better))
 
 
 def _endings(folder, name):
@@ -742,10 +757,10 @@ def find_moved(missing, base, files, progress=None):
         listed.setdefault(place, []).append(i)
         for ending in _endings(*place):
             wanted.setdefault((entry.algo, entry.digest, ending), []).append(i)
-    for path in sorted(files, key=lambda f: os.path.basename(f) not in names):
+    for path in sorted(files, key=lambda f: plain(os.path.basename(f)) not in names):
         if len(found) == len(left):
             break
-        rel, same_name = os.path.relpath(path, base), os.path.basename(path) in names
+        rel, same_name = os.path.relpath(path, base), plain(os.path.basename(path)) in names
         weak = {"crc32"} if file_size(path) else set(algos)  # those that need the name too
         if not same_name and weak.issuperset(algos):
             continue
@@ -753,7 +768,7 @@ def find_moved(missing, base, files, progress=None):
             digests = hash_file(path, algos, progress)
         except OSError:  # unreadable: it stays unlisted
             continue
-        for key in ((algo, digest, ending) for ending in _endings(*os.path.split(rel)) for algo, digest in digests.items() if ending or algo not in weak):
+        for key in ((algo, digest, ending) for ending in _endings(*os.path.split(plain(rel))) for algo, digest in digests.items() if ending or algo not in weak):
             places = wanted.get(key, [])
             while places and places[-1] in found:
                 places.pop()
@@ -800,7 +815,7 @@ def restore_file(base, entry, new, stamp):
     """Give the file found as `new` the name back that its `entry` has, and return that name. `stamp`: its file_stamp from before it was compared.
     Nothing is ever overwritten or copied, and a list, which may come from anywhere, cannot send a file out of its own folder or fetch one
     from elsewhere through a linked folder. An OSError says what is in the way, in words for the user."""
-    name = os.path.join(*split_name(entry))
+    name = _old_name(base, entry, new)
     source, target, home = os.path.join(base, new), os.path.join(base, name), os.path.realpath(base)
     folder = os.path.dirname(target)
     if any(os.path.commonpath([home, os.path.realpath(f)]) != home for f in (folder, os.path.dirname(source))):
