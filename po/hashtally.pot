@@ -920,6 +920,10 @@ msgstr ""
 msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr ""
 
+#: src/core.py
+msgid "The files have changed in the meantime. Please verify the hash file again."
+msgstr ""
+
 #: src/ui_verify.py
 #, python-brace-format
 msgid "{n} moved"

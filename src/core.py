@@ -668,6 +668,8 @@ def edit_hashfile(out, raw, moved, gone, added, checked=None, progress=None):
     refuse_sfv_names(algo, [*moved.values(), *names])
     lines = [_line(algo, moved[i], e.digest) if i in moved else _old_line(algo, base, e, e.digest) for i, e in enumerate(entries) if i not in gone]
     lines += [_line(algo, name, hash_file(f, [algo], progress)[algo]) for name, f in zip(names, added)]
+    if not lines:  # what was to be added is gone as well
+        raise OSError(_("The files have changed in the meantime. Please verify the hash file again."))
     still_ours()  # the hashing can take hours
     _store(algo, lines, out, stamp)
 

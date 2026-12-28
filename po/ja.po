@@ -910,6 +910,10 @@ msgstr "一覧にないファイルを読み取り、見つからないファイ
 msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr "その間にハッシュファイルが変更されました。もう一度検証してください。"
 
+#: src/core.py
+msgid "The files have changed in the meantime. Please verify the hash file again."
+msgstr "その間にファイルが変更されました。ハッシュファイルをもう一度検証してください。"
+
 #: src/ui_verify.py
 #, python-brace-format
 msgid "{n} moved"

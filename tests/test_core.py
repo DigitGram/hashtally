@@ -2012,6 +2012,11 @@ def test_a_hash_file_follows_what_a_check_found():
             raise AssertionError("a list that somebody else changed was written over")
         except OSError:
             assert len(core.parse(out)) == 4
+        try:
+            core.edit_hashfile(out, core.read_hashfile(out), {}, {0, 1, 2, 3}, [])
+            raise AssertionError("an empty list was written")
+        except OSError:
+            assert len(core.parse(out)) == 4
         core.edit_hashfile(out, core.read_hashfile(out), {}, {2}, [], checked=2 * 10**18)
         assert os.stat(out).st_mtime_ns <= time.time_ns() + 10**9 and os.stat(out).st_mtime_ns != 10**18
         raw = core.read_hashfile(out)

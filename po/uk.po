@@ -926,6 +926,10 @@ msgstr "Читає файли, яких немає в списку, і порі�
 msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr "Файл хешів тим часом змінився. Перевірте його ще раз."
 
+#: src/core.py
+msgid "The files have changed in the meantime. Please verify the hash file again."
+msgstr "Файли тим часом змінилися. Перевірте файл хешів ще раз."
+
 #: src/ui_verify.py
 #, python-brace-format
 msgid "{n} moved"

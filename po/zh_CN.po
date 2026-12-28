@@ -910,6 +910,10 @@ msgstr "读取未列出的文件，并与缺失的文件进行比较"
 msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr "哈希文件在此期间已被更改。请重新验证。"
 
+#: src/core.py
+msgid "The files have changed in the meantime. Please verify the hash file again."
+msgstr "文件在此期间已发生变化。请重新验证哈希文件。"
+
 #: src/ui_verify.py
 #, python-brace-format
 msgid "{n} moved"

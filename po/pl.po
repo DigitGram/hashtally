@@ -926,6 +926,10 @@ msgstr "Odczytuje pliki spoza listy i porównuje je z brakującymi"
 msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr "Plik skrótów został w międzyczasie zmieniony. Sprawdź go ponownie."
 
+#: src/core.py
+msgid "The files have changed in the meantime. Please verify the hash file again."
+msgstr "Pliki zmieniły się w międzyczasie. Sprawdź ponownie plik skrótów."
+
 #: src/ui_verify.py
 #, python-brace-format
 msgid "{n} moved"

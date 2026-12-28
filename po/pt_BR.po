@@ -918,6 +918,10 @@ msgstr "Lê os arquivos fora da lista e os compara com os ausentes"
 msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr "O arquivo de hash foi alterado nesse meio-tempo. Verifique-o novamente."
 
+#: src/core.py
+msgid "The files have changed in the meantime. Please verify the hash file again."
+msgstr "Os arquivos mudaram nesse meio-tempo. Verifique novamente o arquivo de hash."
+
 #: src/ui_verify.py
 #, python-brace-format
 msgid "{n} moved"

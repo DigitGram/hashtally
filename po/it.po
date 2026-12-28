@@ -918,6 +918,10 @@ msgstr "Legge i file non elencati e li confronta con quelli mancanti"
 msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr "Nel frattempo il file hash è stato modificato. Verificalo di nuovo."
 
+#: src/core.py
+msgid "The files have changed in the meantime. Please verify the hash file again."
+msgstr "Nel frattempo i file sono cambiati. Verifica di nuovo il file hash."
+
 #: src/ui_verify.py
 #, python-brace-format
 msgid "{n} moved"
