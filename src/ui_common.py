@@ -402,11 +402,9 @@ class ListWindow(Adw.Window):
         self.nothing = Gtk.Label(label=_("No files found"), can_target=False, visible=False, css_classes=["title-4", "dim-label"])
         self.shown.connect("items-changed", lambda *a: self._show_nothing())
         self.cells = {}  # row -> {list item: bind} of what is on the screen
-        watch = parent.store.connect("items-changed", self._rows_changed)
-        self.connect("close-request", lambda w: parent.store.disconnect(watch))
 
     def factory(self, setup, bind):
-        """A list item factory that also draws a row again when it changes: GTK does not, as it is still the same object."""
+        """A list item factory that notes what is on the screen, for redraw."""
         def bound(_factory, item):
             self.cells.setdefault(item.get_item(), {})[item] = bind
             bind(item)
@@ -422,9 +420,14 @@ class ListWindow(Adw.Window):
         factory.connect("unbind", unbound)
         return factory
 
-    def _rows_changed(self, store, position, removed, added):
-        if removed == added == 1:
-            for item, bind in list(self.cells.get(store[position], {}).items()):
+    def redraw(self, row=None):
+        """After a row changed, or many of them (None): GTK does not draw it again, as it is still the same object. One call for many rows, as a
+        signal of the store for each would freeze the window."""
+        if not row:
+            self.filter.changed(Gtk.FilterChange.DIFFERENT)
+            self.refresh()
+        for items in [self.cells.get(row, {})] if row else list(self.cells.values()):
+            for item, bind in list(items.items()):
                 bind(item)
 
     def show_view(self, view):
