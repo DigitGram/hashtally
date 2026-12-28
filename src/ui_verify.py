@@ -690,10 +690,12 @@ class VerifyWindow(BaseWindow):
 
     def _update(self, moved, added, gone):
         """Writes the list, then takes it over without reading the files again: each keeps the result it had."""
-        if self.side:  # files are being restored: the dialog was open meanwhile
+        if self.side or self.outcome is None:  # files are being restored or read: the dialog was open meanwhile
             GLib.timeout_add(100, lambda: self.get_application() and self._update(moved, added, gone))
             return
         moved = {i: name for i, name in moved.items() if self.rows[i].moved == name}  # the others were restored
+        gone = {i for i in gone if self.rows[i].status == "missing"}  # the others were found
+        added = [f for f in added if f in self.unlisted]
         checked = None if any(self.counts[k] for k in PROBLEMS) else self.began
 
         def work(job):
