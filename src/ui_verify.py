@@ -694,7 +694,8 @@ class VerifyWindow(BaseWindow):
             return
         moved = {i: name for i, name in moved.items() if self.rows[i].moved == name}  # the others were restored
         gone = {i for i in gone if self.rows[i].status == "missing"}  # the others were found
-        added = [f for f in added if f in self.unlisted]
+        unlisted = set(self.unlisted)
+        added = [f for f in added if f in unlisted]
         checked = None if any(self.counts[k] for k in PROBLEMS) else self.began
 
         def work(job):
