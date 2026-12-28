@@ -120,7 +120,10 @@ h2{margin:0 0 14px;color:var(--white);font-size:clamp(30px,4vw,44px);line-height
 .split p{color:var(--sub);font-size:19px;margin:0 0 16px}
 .split p b{color:var(--tagline)}
 .split img{border-radius:14px;box-shadow:0 22px 50px rgba(0,0,0,.5),0 0 0 1px var(--panel-line);margin-inline:auto;max-width:440px;width:100%}
+.split.flip>:first-child{order:1}   /* picture left; on a phone the text still comes first */
+.moved{padding-top:0}
 @media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.split.flip>:first-child{order:0}}
 
 /* features */
 .features{background:var(--bg2);border-block:1px solid var(--panel-line)}
@@ -235,6 +238,18 @@ footer .links{display:flex;flex-wrap:wrap;gap:22px}
   </div>
 </section>
 
+<section class="moved" id="moved">
+  <div class="wrap split flip">
+    <div>
+      <div class="kicker">Moved files</div>
+      <h2>Missing? Maybe just moved.</h2>
+      <p>Renamed a photo, or sorted a folder after its list was made? HashTally finds such files by their content and shows where each one was and where it is now.</p>
+      <p><b>You decide what is right.</b> Update the list to match the files, or give the files their old names and folders back, one by one or all at once. Restoring never overwrites anything.</p>
+    </div>
+    <img src="img/moved-light.webp" alt="Moved files: the old and the new name or folder of each, with buttons to restore them" loading="lazy" width="1360" height="1000">
+  </div>
+</section>
+
 <section class="features" id="features">
   <div class="wrap">
     <div class="kicker">Features</div>
@@ -246,6 +261,9 @@ footer .links{display:flex;flex-wrap:wrap;gap:22px}
       <div class="card"><h3><i>⇄</i>Compare</h3><p>Paste a hash, or a whole line from a hash file. You see at once whether it matches. Select two files to see whether they are identical.</p></div>
       <div class="card"><h3><i>↻</i>Update</h3><p>Adding to a hash file that exists hashes only the new and changed files, not everything again.</p></div>
       <div class="card"><h3><i>⊕</i>Spots strays</h3><p>Optionally counts the files in a list's folders that the list does not name, so nothing slips in unnoticed.</p></div>
+      <div class="card"><h3><i>➜</i>Finds moved files</h3><p>Looks for missing files under another name or in another folder, then updates the list or puts them back.</p></div>
+      <div class="card"><h3><i>⇩</i>Start window</h3><p>Open HashTally and drop files on it. You then see only the tasks that fit them.</p></div>
+      <div class="card"><h3><i>☾</i>Long checks welcome</h3><p>The computer stays awake while files are read, and a notification tells you when a long check is done.</p></div>
       <div class="card"><h3><i>⏱</i>Speed test</h3><p>Shows which algorithm is fastest on your computer and recommends the fastest secure one.</p></div>
       <div class="card"><h3><i>✎</i>GPG signatures</h3><p>Also checks the signature of a hash file, the usual way Linux downloads are published. The result sits right below the verdict.</p></div>
       <div class="card"><h3><i>#</i>Many formats</h3><p>GNU, BSD, SFV and files with only a digest. SHA-224/384 and BLAKE2b can be verified as well.</p></div>
@@ -301,7 +319,7 @@ wget -qO- https://github.com/DigitGram/hashtally/releases/latest/download/instal
       <div>
         <ul>
           <li><b>Needs</b> a GNOME-family desktop with Nautilus and GNOME 46 or newer: Ubuntu 24.04+, Fedora 40+, Debian 13+, Linux Mint 22+. Nemo and Caja get the same Scripts entries. <code>gpg</code> is optional, for signature checks.</li>
-          <li><b>Then</b> double-click a hash file, or right-click files › <i>Scripts</i> › <i>HashTally: Create hash file</i></li>
+          <li><b>Then</b> double-click a hash file, open HashTally and drop files on it, or right-click files › <i>Scripts</i> › <i>HashTally: Create hash file</i></li>
           <li><b>Signed.</b> Every release has a <code>SHA256SUMS</code> file with a GPG signature, covering the script and the .deb. The fingerprint is
             <div class="fp">E7AA EB31 A4DE CF99 B314 7E1D FAAB 30B5 FD49 0E93</div></li>
           <li><a href="https://github.com/DigitGram/hashtally#verify-the-download">How to verify the download</a></li>
