@@ -36,7 +36,7 @@ is too short to tell many files apart. Links are left out. The search is not off
 **Restore.** If the list is right and the files were moved by mistake, the arrow in a line gives that file its old name and folder back, and
 *Restore all …* does so for every file in sight (a tab or a search narrows them down). Missing folders are created, folders left empty are not removed.
 Nothing is overwritten or copied: a file stays where it is, with the reason in its line, if something else is at its old location, if that location is
-on another drive, if either location is outside the folder of the hash file, or if the file was changed since the search. This works for signed lists too, as it does not touch the list.
+on another drive, if either location is outside the hash file's folder, or if the file has changed since the search. This works for signed lists too, as it does not touch the list.
 
 **Update list.** After a check, *Update list …* writes what it found into the hash file: the new place of moved files (their checksums stay),
 the files that are not listed yet (in the folders the list covers, see *Not listed*), and, only if you switch it on, the removal of missing files. A file that differs keeps its old
