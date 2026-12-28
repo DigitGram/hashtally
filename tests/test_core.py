@@ -1879,7 +1879,7 @@ def test_a_list_changed_during_the_hashing_is_not_overwritten():
                 core.edit_hashfile(str(out), out.read_bytes(), {}, set(), [os.path.join(tmp, "new")], progress=lambda n: spoil())
                 raise AssertionError("written over")
             except OSError as exc:
-                assert "meanwhile" in str(exc) and "new" not in out.read_text()
+                assert "meantime" in str(exc) and "new" not in out.read_text()
 
 
 def test_an_entry_splits_into_folder_and_name():

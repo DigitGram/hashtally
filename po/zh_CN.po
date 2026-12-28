@@ -907,7 +907,7 @@ msgid "Reads the files that are not listed and compares them with the missing on
 msgstr "读取未列出的文件，并与缺失的文件进行比较"
 
 #: src/core.py
-msgid "The hash file was changed meanwhile. Please verify it again."
+msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr "哈希文件在此期间已被更改。请重新验证。"
 
 #: src/ui_verify.py
@@ -918,8 +918,8 @@ msgstr[0] "{n} 个已移动"
 
 #: src/ui_verify.py
 #, python-brace-format
-msgid "{n} of them is somewhere else now"
-msgid_plural "{n} of them are somewhere else now"
+msgid "{n} of them is now in a different location"
+msgid_plural "{n} of them are now in a different location"
 msgstr[0] "其中 {n} 个现在位于其他位置"
 
 #: src/ui_verify.py
@@ -1033,11 +1033,11 @@ msgid "The file was changed since the search"
 msgstr "文件在查找后已被更改"
 
 #: src/core.py
-msgid "Something else is at the old place now"
+msgid "Something else is now at the old location"
 msgstr "原位置现在已有其他内容"
 
 #: src/core.py
-msgid "The old place is on another drive"
+msgid "The old location is on another drive"
 msgstr "原位置在另一个驱动器上"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits

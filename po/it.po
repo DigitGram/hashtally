@@ -903,7 +903,7 @@ msgstr "I checksum restano gli stessi"
 
 #: src/ui_verify.py
 msgid "No longer reported as missing"
-msgstr "Non più segnalato come mancante"
+msgstr "Nessuna ulteriore segnalazione come mancante"
 
 #: src/ui_verify.py
 #, python-brace-format
@@ -915,7 +915,7 @@ msgid "Reads the files that are not listed and compares them with the missing on
 msgstr "Legge i file non elencati e li confronta con quelli mancanti"
 
 #: src/core.py
-msgid "The hash file was changed meanwhile. Please verify it again."
+msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr "Nel frattempo il file hash è stato modificato. Verificalo di nuovo."
 
 #: src/ui_verify.py
@@ -927,8 +927,8 @@ msgstr[1] "{n} spostati"
 
 #: src/ui_verify.py
 #, python-brace-format
-msgid "{n} of them is somewhere else now"
-msgid_plural "{n} of them are somewhere else now"
+msgid "{n} of them is now in a different location"
+msgid_plural "{n} of them are now in a different location"
 msgstr[0] "{n} di questi ora si trova altrove"
 msgstr[1] "{n} di questi ora si trovano altrove"
 
@@ -1050,11 +1050,11 @@ msgid "The file was changed since the search"
 msgstr "Il file è stato modificato dopo la ricerca"
 
 #: src/core.py
-msgid "Something else is at the old place now"
+msgid "Something else is now at the old location"
 msgstr "Ora c’è qualcos’altro nella posizione precedente"
 
 #: src/core.py
-msgid "The old place is on another drive"
+msgid "The old location is on another drive"
 msgstr "La posizione precedente è su un’altra unità"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits

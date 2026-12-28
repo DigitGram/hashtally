@@ -782,7 +782,7 @@ class VerifyWindow(BaseWindow):
         else:
             title = _n("{n} file with problems", "{n} files with problems", problems).format(n=problems)
         if moved and self.outcome == "done" and not distrusted:
-            text = _n("{n} moved", "{n} moved", moved) if problems else _n("{n} of them is somewhere else now", "{n} of them are somewhere else now", moved)
+            text = _n("{n} moved", "{n} moved", moved) if problems else _n("{n} of them is now in a different location", "{n} of them are now in a different location", moved)
             lines.append(text.format(n=moved))
         if found and self.outcome == "done" and not distrusted:
             details = [" · ".join((core.human_size(sum(r.size or 0 for r in self.rows)), core.fmt_duration(self.spent)))]  # the counts are in the lines below

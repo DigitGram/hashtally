@@ -984,7 +984,7 @@ def moved_files_can_be_restored(app):
     seen.append((window.counts["ok"], window.moved, window.hero.title.get_label(), window.kind_rows["moved"].get_visible()))
     window.destroy()
     return seen == [(1, 2, 2, "All 2", True), "2 files get their old names and folders back. Nothing is overwritten.",
-                    (2, ["old/two"], "Something else is at the old place now", b"in the way", True), (3, None, "3 files match", False)] or seen
+                    (2, ["old/two"], "Something else is now at the old location", b"in the way", True), (3, None, "3 files match", False)] or seen
 
 
 def moved_files_are_handled_with_care(app):

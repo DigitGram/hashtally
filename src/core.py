@@ -644,7 +644,7 @@ def edit_hashfile(out, raw, moved, gone, added, checked=None, progress=None):
     since. Without it the old date stays: a file that differs keeps its old hash here, and must still count as changed then."""
     def still_ours():
         if read_hashfile(out) != raw or _signed_or_link(out):
-            raise OSError(_("The hash file was changed meanwhile. Please verify it again."))
+            raise OSError(_("The hash file has changed in the meantime. Please verify it again."))
     still_ours()
     base, entries = os.path.dirname(out), parse(out, raw)
     algo, stamp = _one_algo(raw, entries), checked or os.stat(out).st_mtime_ns
@@ -804,7 +804,7 @@ def restore_file(base, entry, new, stamp):
         for folder in reversed(made):
             with contextlib.suppress(OSError):
                 os.rmdir(folder)
-        reasons = {errno.EEXIST: _("Something else is at the old place now"), errno.EXDEV: _("The old place is on another drive")}
+        reasons = {errno.EEXIST: _("Something else is now at the old location"), errno.EXDEV: _("The old location is on another drive")}
         raise OSError(reasons.get(exc.errno, exc.strerror or str(exc))) from exc
     return name
 

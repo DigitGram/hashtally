@@ -911,7 +911,7 @@ msgstr "Контрольні суми не змінюються"
 
 #: src/ui_verify.py
 msgid "No longer reported as missing"
-msgstr "Більше не вважатиметься відсутнім"
+msgstr "Більше не повідомлятиметься про відсутність"
 
 #: src/ui_verify.py
 #, python-brace-format
@@ -923,7 +923,7 @@ msgid "Reads the files that are not listed and compares them with the missing on
 msgstr "Читає файли, яких немає в списку, і порівнює їх із відсутніми"
 
 #: src/core.py
-msgid "The hash file was changed meanwhile. Please verify it again."
+msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr "Файл хешів тим часом змінився. Перевірте його ще раз."
 
 #: src/ui_verify.py
@@ -936,8 +936,8 @@ msgstr[2] "{n} переміщених"
 
 #: src/ui_verify.py
 #, python-brace-format
-msgid "{n} of them is somewhere else now"
-msgid_plural "{n} of them are somewhere else now"
+msgid "{n} of them is now in a different location"
+msgid_plural "{n} of them are now in a different location"
 msgstr[0] "{n} з них тепер в іншому місці"
 msgstr[1] "{n} з них тепер в іншому місці"
 msgstr[2] "{n} з них тепер в іншому місці"
@@ -1067,11 +1067,11 @@ msgid "The file was changed since the search"
 msgstr "Файл змінено після пошуку"
 
 #: src/core.py
-msgid "Something else is at the old place now"
+msgid "Something else is now at the old location"
 msgstr "На попередньому місці тепер щось інше"
 
 #: src/core.py
-msgid "The old place is on another drive"
+msgid "The old location is on another drive"
 msgstr "Попереднє місце — на іншому диску"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits

@@ -22,27 +22,28 @@ sums up the whole check.
 
 The window is as tall as its content needs (a clean result stays small) and keeps the size you give it.
 
-**Not listed.** Off by default; switch on *Look for files not in the list* in the settings. When a list names several files, a further row counts the files that lie in the folders it covers (next to
+**Not listed.** Off by default; switch on *Look for files not in the list* in the settings. A search for moved files (below) shows it too. When a list names several files, a further row counts the files that lie in the folders it covers (next to
 the list, and below every top-level folder it lists a file in) but are not in it, so a file added to a backup since the list
 was made does not go unnoticed. It is a hint and has no say in the verdict. Other hash files and signatures are left out, and
 a list of a single file (a download's `.sha256`) never gets the row: its folder holds other things.
 
 **Moved files.** When files are missing, *Search* reads the files that are not in the list, in the folder of the hash file and
-all folders below it, and compares their content with the missing ones. A hit counts as *Moved*: its checksum matches, only its place or
-name is another. A click on *Moved* lists these files with their place before and now,
-what changed in bold. An empty file must also have kept its name, as all empty files are alike. The search is not offered for a list of a single file.
+all folders below it except the trash, and compares their content with the missing ones. A hit counts as *Moved*: its checksum matches, only its
+name or location is different. It is blue in the ring. A click on *Moved* lists these files with their place before and now,
+with the changes in bold. An empty file must also have kept its name, as all empty files are alike, and so must every file in an SFV: a CRC32
+is too short to tell many files apart. Links are left out. The search is not offered for a list of a single file.
 
 **Restore.** If the list is right and the files were moved by mistake, the arrow in a line gives that file its old name and folder back, and
-*Restore all …* does so for every file in sight (a tab or a search narrows them down). Missing folders are created, folders that become empty stay.
-Nothing is overwritten or copied: a file stays where it is, with the reason in its line, if something else is at its old place, if that place is
-on another drive or outside the folder of the hash file, or if the file was changed since the search. This works for signed lists too, as it does not touch the list.
+*Restore all …* does so for every file in sight (a tab or a search narrows them down). Missing folders are created, folders left empty are not removed.
+Nothing is overwritten or copied: a file stays where it is, with the reason in its line, if something else is at its old location, if that location is
+on another drive, if either location is outside the folder of the hash file, or if the file was changed since the search. This works for signed lists too, as it does not touch the list.
 
 **Update list.** After a check, *Update list …* writes what it found into the hash file: the new place of moved files (their checksums stay),
 the files that are not listed yet (in the folders the list covers, see *Not listed*), and, only if you switch it on, the removal of missing files. A file that differs keeps its old
 checksum, so the next check reports it again. As with *Update* below, the list is written again as a plain one. The button is there only for a list of one algorithm that is not signed and lies
 in a folder you can write to. If the hash file was changed since the check, nothing is written.
 
-**Long checks.** While a window reads files, the computer does not suspend by itself (the screen may still turn off; the terminal mode leaves this to you).
+**Long checks.** While a window reads files, the computer won't suspend automatically (the screen may still turn off; the terminal mode leaves this to you).
 If the work took five seconds or more and the window is not in front when it ends, a notification gives the verdict; a click on it brings the window back.
 
 ## Create and compare

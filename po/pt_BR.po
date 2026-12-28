@@ -903,7 +903,7 @@ msgstr "As somas de verificação não mudam"
 
 #: src/ui_verify.py
 msgid "No longer reported as missing"
-msgstr "Não será mais indicado como ausente"
+msgstr "Sem novos avisos de ausência"
 
 #: src/ui_verify.py
 #, python-brace-format
@@ -915,7 +915,7 @@ msgid "Reads the files that are not listed and compares them with the missing on
 msgstr "Lê os arquivos fora da lista e os compara com os ausentes"
 
 #: src/core.py
-msgid "The hash file was changed meanwhile. Please verify it again."
+msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr "O arquivo de hash foi alterado nesse meio-tempo. Verifique-o novamente."
 
 #: src/ui_verify.py
@@ -927,8 +927,8 @@ msgstr[1] "{n} movidos"
 
 #: src/ui_verify.py
 #, python-brace-format
-msgid "{n} of them is somewhere else now"
-msgid_plural "{n} of them are somewhere else now"
+msgid "{n} of them is now in a different location"
+msgid_plural "{n} of them are now in a different location"
 msgstr[0] "{n} deles está agora em outro lugar"
 msgstr[1] "{n} deles estão agora em outro lugar"
 
@@ -1050,11 +1050,11 @@ msgid "The file was changed since the search"
 msgstr "O arquivo foi alterado desde a busca"
 
 #: src/core.py
-msgid "Something else is at the old place now"
+msgid "Something else is now at the old location"
 msgstr "Agora há outra coisa no local anterior"
 
 #: src/core.py
-msgid "The old place is on another drive"
+msgid "The old location is on another drive"
 msgstr "O local anterior fica em outra unidade"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
