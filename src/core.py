@@ -692,30 +692,44 @@ def split_name(name):
     return os.path.split(os.path.normpath(name.replace("\\", "/")))
 
 
+def _endings(folder, name):
+    """"a/b" -> "a/b", "b", "": what the paths of two files can have in common, the longest first."""
+    parts = os.path.join(folder, name).split(os.sep)
+    return [os.sep.join(parts[i:]) for i in range(len(parts) + 1)]
+
+
 def find_moved(missing, base, files, progress=None):
     """Which of the `missing` entries {position: Entry} lie somewhere else now, as {position: name relative to `base`}: one of `files` has
-    the same content. Files that kept their name are read first, and reading stops once every entry is found."""
-    names, wanted, found = {split_name(e.name)[1] for e in missing.values()}, {}, {}
-    for i, e in missing.items():
-        if e.algo:
-            wanted.setdefault((e.algo, e.digest), []).append(i)
+    the same content. Of several equal ones the path that is most alike counts. Files that kept their name are read first, and reading stops
+    once every entry is found. An empty file and one with a CRC32 must have kept their name: without it the content says too little."""
+    names, wanted, listed, found = set(), {}, {}, {}
+    left = [i for i, e in missing.items() if e.algo]
+    algos = sorted({missing[i].algo for i in left})
+    for i in reversed(left):  # the first entry comes last: pop() takes it first
+        entry, place = missing[i], split_name(missing[i].name)
+        names.add(place[1])
+        listed.setdefault(place, []).append(i)
+        for ending in _endings(*place):
+            wanted.setdefault((entry.algo, entry.digest, ending), []).append(i)
     for path in sorted(files, key=lambda f: os.path.basename(f) not in names):
-        if not wanted:
+        if len(found) == len(left):
             break
-        name = os.path.basename(path)
-        if not file_size(path) and name not in names:  # all empty files are alike: only the name can tell
+        rel, same_name = os.path.relpath(path, base), os.path.basename(path) in names
+        weak = {"crc32"} if file_size(path) else set(algos)  # those that need the name too
+        if not same_name and weak.issuperset(algos):
             continue
         try:
-            digests = hash_file(path, sorted({algo for algo, _digest in wanted}), progress)
+            digests = hash_file(path, algos, progress)
         except OSError:  # unreadable: it stays unlisted
             continue
-        for key in digests.items():
-            if places := wanted.get(key):
-                i = next((i for i in places if split_name(missing[i].name)[1] == name), places[0])
-                found[i] = os.path.relpath(path, base)
-                places.remove(i)
-                if not places:
-                    del wanted[key]
+        for key in ((algo, digest, ending) for ending in _endings(*os.path.split(rel)) for algo, digest in digests.items() if ending or algo not in weak):
+            places = wanted.get(key, [])
+            while places and places[-1] in found:
+                places.pop()
+            if places:
+                for i in listed[split_name(missing[places[-1]].name)]:  # a list may have two checksums for one file
+                    if digests[missing[i].algo] == missing[i].digest:
+                        found[i] = rel
                 break
     return found
 
@@ -755,7 +769,8 @@ def restore_file(base, old, new, stamp):
     Nothing is ever overwritten or copied, and a list, which may come from anywhere, cannot send a file out of its own folder.
     An OSError says what is in the way, in words for the user."""
     source, target = os.path.join(base, new), os.path.join(base, *split_name(old))
-    home, folder = os.path.realpath(base), os.path.dirname(target)
+    home = os.path.realpath(base)
+    folder = os.path.dirname(target)
     if os.path.commonpath([home, os.path.realpath(folder)]) != home:
         raise OSError(_("The old place is outside the folder of the hash file"))
     if not stamp or file_stamp(source) != stamp:
