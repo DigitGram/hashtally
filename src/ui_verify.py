@@ -692,6 +692,8 @@ class VerifyWindow(BaseWindow):
         if self.side or self.outcome is None:  # files are being restored or read: the dialog was open meanwhile
             GLib.timeout_add(100, lambda: self.get_application() and self._update(moved, added, gone))
             return
+        if self.outcome != "done":  # cancelled: what is true now is not known
+            return
         moved = {i: name for i, name in moved.items() if self.rows[i].moved == name}  # the others were restored
         gone = {i for i in gone if self.rows[i].status == "missing"}  # the others were found
         unlisted = set(self.unlisted)

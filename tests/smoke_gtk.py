@@ -1080,7 +1080,35 @@ def an_update_keeps_up_with_the_files(app):
         window._update({}, [str(base / "extra")], set())
         wait(lambda: window.outcome)
     seen.append(end(window) == (["old/one", "a", "old/two", "extra"], ["moved", "ok", "ok", "ok"]))
-    return seen == [True] * 4 or seen
+
+    window, base = start(sums, files)
+    window.restore(window.rows[:1])
+    wait(lambda: not window.side)
+    (base / "new/one").write_bytes(b"another file by now")
+    window._update({}, [str(base / "new/one"), str(base / "extra")], set())  # chosen before the first went back
+    seen.append(end(window) == (["old/one", "a", "extra"], ["ok", "ok", "ok"]))
+
+    window, base = start(sums, files)
+    (base / "a").write_bytes(b"changed")
+    window.counts["ok"], window.counts["error"] = 0, 1  # something for a second look
+    window.rows[1].status = "error"
+    with mock.patch.object(core, "check", lambda *a: (time.sleep(0.3), check(*a))[1]):
+        window._retry()
+        window._update({0: "new/one"}, [], set())
+        window.cancel()
+        wait(lambda: window.outcome)
+    seen.append(end(window)[0] == ["old/one", "a"] and window.outcome == "cancelled")
+
+    window = verify(app, f"{one}  sub/one \n{A}  a\n".encode(), {"a": b"alpha"})  # a blank too many, and the file comes back before the search
+    (Path(window.tmp.name) / "sub").mkdir()
+    (Path(window.tmp.name) / "sub/one").write_bytes(b"one")
+    window._search()
+    wait(lambda: window.searched and not window.side)
+    window._open("moved")
+    spin(0.2)
+    seen.append(window.moved is not None and ui_moved.change(window.rows[0])[0] == "name")
+    window.destroy()
+    return seen == [True] * 7 or seen
 
 
 def a_file_is_found_for_one_line_only(app):
