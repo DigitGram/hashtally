@@ -609,10 +609,12 @@ class VerifyWindow(BaseWindow):
 
     def restore(self, rows):
         """Gives moved files their old name and folder back. What cannot go back stays, with the reason in its line."""
-        chosen, files = {(row.name, row.moved) for row in rows}, {}
+        def key(row):  # a list may spell a file in two ways: "one" and "./one"
+            return core.split_name(row.entry), row.moved
+        chosen, files = {key(row) for row in rows}, {}
         for row in self.rows:  # not `rows`: the list may have been updated while a dialog asked, and may have two checksums for one file
-            if row.status == "moved" and (row.name, row.moved) in chosen:
-                files.setdefault((row.name, row.moved), []).append(row)
+            if row.status == "moved" and key(row) in chosen:
+                files.setdefault(key(row), []).append(row)
         if not files or not self.can_restore():
             return
 
