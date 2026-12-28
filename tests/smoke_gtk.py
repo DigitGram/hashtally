@@ -1002,6 +1002,7 @@ def moved_files_are_handled_with_care(app):
     moved = window.moved
     seen = [(len(window.unlisted), moved.tab_labels["all"].get_label(), moved.restore_btn.get_sensitive())]
     (base / "new/two").write_bytes(b"two")
+    (base / "old/extra").unlink()
     window._retry()
     seen.append(moved.restore_btn.get_sensitive())
     wait(lambda: window.outcome)
@@ -1018,7 +1019,7 @@ def moved_files_are_handled_with_care(app):
     wait(lambda: not window.side)
     seen.append((window.moved, window.counts["ok"], moved.get_visible()))
     window.destroy()
-    return seen == [(1, "All 1", True), False, (1, "All 2", 2, 2), (False, False, True), (None, 3, False)] or seen
+    return seen == [(1, "All 1", True), False, (0, "All 2", 2, 2), (False, False, True), (None, 3, False)] or seen
 
 
 def thousands_of_moved_files_never_freeze(app):

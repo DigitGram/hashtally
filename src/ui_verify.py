@@ -438,7 +438,7 @@ class VerifyWindow(BaseWindow):
             row = self.rows[i]
             row.status, row.found = core.check(self.base, row.entry, job.progress)
             self.checked = pos + 1
-        if len(self.queue) == len(self.rows) and core.load_config()["unlisted"]:  # off by default; not after "Retry failed": the folder was looked at once
+        if self.unlisted or len(self.queue) == len(self.rows) and core.load_config()["unlisted"]:  # off by default; "Retry failed" only looks again if there were some
             self.unlisted = self._find_unlisted()
         return True
 
@@ -684,27 +684,30 @@ class VerifyWindow(BaseWindow):
 
     def _update(self, moved, added, gone):
         """Writes the list, then takes it over without reading the files again: each keeps the result it had."""
-        if self.side:
+        if self.side:  # files are being restored: the dialog was open meanwhile
+            GLib.timeout_add(100, lambda: self.get_application() and self._update(moved, added, gone))
             return
         moved = {i: name for i, name in moved.items() if self.rows[i].moved == name}  # the others were restored
         checked = None if any(self.counts[k] for k in PROBLEMS) else self.began
 
         def work(job):
-            job.expect(core.total_size(added))
-            core.edit_hashfile(self.hashfile, self.raw, moved, gone, added, checked, job.progress)
-            return read_list(self.hashfile)
+            there = {i: name for i, name in moved.items() if core.file_stamp(os.path.join(self.base, name)) == self.rows[i].stamp}  # still, after the search
+            new = [f for f in added if os.path.isfile(f)]
+            job.expect(core.total_size(new))
+            core.edit_hashfile(self.hashfile, self.raw, there, gone, new, checked, job.progress)
+            return read_list(self.hashfile), {id(self.rows[i]) for i in there}
 
         def done(result):
             kept = [row for i, row in enumerate(self.rows) if i not in gone]
             before = len(self.rows)
-            self.raw, self.rows, _error = result
+            (self.raw, self.rows, _error), corrected = result
             for row, old in itertools.zip_longest(self.rows, kept):
                 if not old:
                     row.status, row.found = "ok", row.entry.digest
                     continue
                 for key in ("status", "found", "moved", "stamp", "note", "size"):
                     setattr(row, key, getattr(old, key))
-                if row.status == "moved" and moved:  # it is where the list says now
+                if id(old) in corrected:  # it is where the list says now
                     row.status, row.moved = "ok", None
             self.counts.update(dict.fromkeys(self.counts, 0) | Counter(row.status for row in self.rows))
             self.store.splice(0, before, self.rows)
