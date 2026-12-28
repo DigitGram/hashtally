@@ -1063,11 +1063,11 @@ msgid "Restoring files …"
 msgstr "Przywracanie plików …"
 
 #: src/core.py
-msgid "The old or the current location is outside the folder of the hash file"
+msgid "The old or current location is outside the hash file's folder"
 msgstr "Poprzednie lub obecne miejsce jest poza folderem pliku skrótów"
 
 #: src/core.py
-msgid "The file was changed since the search"
+msgid "The file has changed since the search"
 msgstr "Plik został zmieniony po wyszukiwaniu"
 
 #: src/core.py

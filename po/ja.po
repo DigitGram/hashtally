@@ -1029,11 +1029,11 @@ msgid "Restoring files …"
 msgstr "ファイルを元に戻しています …"
 
 #: src/core.py
-msgid "The old or the current location is outside the folder of the hash file"
+msgid "The old or current location is outside the hash file's folder"
 msgstr "元の場所または現在の場所がハッシュファイルのフォルダーの外にあります"
 
 #: src/core.py
-msgid "The file was changed since the search"
+msgid "The file has changed since the search"
 msgstr "検索後にファイルが変更されました"
 
 #: src/core.py

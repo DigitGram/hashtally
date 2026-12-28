@@ -1063,11 +1063,11 @@ msgid "Restoring files …"
 msgstr "Відновлення файлів …"
 
 #: src/core.py
-msgid "The old or the current location is outside the folder of the hash file"
+msgid "The old or current location is outside the hash file's folder"
 msgstr "Попереднє або теперішнє місце — поза текою файлу хешів"
 
 #: src/core.py
-msgid "The file was changed since the search"
+msgid "The file has changed since the search"
 msgstr "Файл змінено після пошуку"
 
 #: src/core.py

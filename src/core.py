@@ -40,8 +40,8 @@ COPYRIGHT = f"© 2026 {AUTHOR}"
 # What's New in the About dialog: the notes of this version (AppStream markup: <p>, <ul>/<ol> with <li>, <em>, <code>), in English.
 # A version without an entry shows no such page, so a release that forgets it shows nothing stale.
 RELEASE_NOTES = {
-    "1.9": "<p>When files are missing, HashTally can look for them under another name or in another folder. It then corrects the hash file, "
-           "or gives the files their old names and folders back.</p>"
+    "1.9": "<p>When files are missing, HashTally can look for them under another name or in another folder. You can then correct the hash file, "
+           "or give the files their old names and folders back.</p>"
            "<p>The computer stays awake while files are read, and a notification tells you when a long check has finished.</p>"
            "<p>The list of files now stays up to date while a check is running.</p>",
     "1.8": "<p>HashTally now opens with a start window: drop files on it or choose a task. The settings have moved to the main menu.</p>"
@@ -821,9 +821,9 @@ def restore_file(base, entry, new, stamp):
     source, target, home = os.path.join(base, new), os.path.join(base, name), os.path.realpath(base)
     folder = os.path.dirname(target)
     if any(os.path.commonpath([home, os.path.realpath(f)]) != home for f in (folder, os.path.dirname(source))):
-        raise OSError(_("The old or the current location is outside the folder of the hash file"))
+        raise OSError(_("The old or current location is outside the hash file's folder"))
     if not stamp or file_stamp(source) != stamp:
-        raise OSError(_("The file was changed since the search"))
+        raise OSError(_("The file has changed since the search"))
     missing, made = [], []
     while not os.path.isdir(folder):
         missing.append(folder)
