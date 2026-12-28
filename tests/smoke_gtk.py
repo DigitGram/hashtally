@@ -988,7 +988,7 @@ def moved_files_can_be_restored(app):
 
 
 def moved_files_are_handled_with_care(app):
-    """The lists count what a second search adds; a window with nothing left closes."""
+    """The lists count what a second search adds; nothing can be restored for a forged list or during other work; a file that vanished is not added."""
     hashes = "".join(f"{hashlib.sha256(n.encode()).hexdigest()}  old/{n}\n" for n in ("one", "two"))
     window = verify(app, hashes.encode() + f"{A}  a.txt\n".encode(), {"a.txt": b"alpha", "new/one": b"one", "old/extra": b"extra"})
     base = Path(window.tmp.name)
@@ -1000,18 +1000,25 @@ def moved_files_are_handled_with_care(app):
     window._open("moved")
     spin(0.2)
     moved = window.moved
-    seen = [(len(window.unlisted), moved.tab_labels["all"].get_label())]
+    seen = [(len(window.unlisted), moved.tab_labels["all"].get_label(), moved.restore_btn.get_sensitive())]
     (base / "new/two").write_bytes(b"two")
     window._retry()
+    seen.append(moved.restore_btn.get_sensitive())
     wait(lambda: window.outcome)
     search()
     seen.append((len(window.unlisted), moved.tab_labels["all"].get_label(), moved.shown.get_n_items(), window.counts["moved"]))
+    window.sig = core.Signature("bad")
+    window._show_result()
+    window.restore(list(window.rows))
+    seen.append((moved.restore_btn.get_sensitive(), window.side, (base / "new/one").exists()))
+    window.sig = None
+    window._show_result()
     moved._ask_restore()  # a question that is open does not keep the window when it has nothing left
     window.restore(list(moved.shown))
     wait(lambda: not window.side)
     seen.append((window.moved, window.counts["ok"], moved.get_visible()))
     window.destroy()
-    return seen == [(1, "All 1"), (1, "All 2", 2, 2), (None, 3, False)] or seen
+    return seen == [(1, "All 1", True), False, (1, "All 2", 2, 2), (False, False, True), (None, 3, False)] or seen
 
 
 def thousands_of_moved_files_never_freeze(app):

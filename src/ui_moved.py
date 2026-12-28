@@ -43,7 +43,7 @@ class MovedWindow(ListWindow):
         page = self.show_view(Gtk.ListView(model=Gtk.NoSelection(model=self.shown), factory=self.factory(self._setup, self._bind), show_separators=True))
         self.restore_btn = Gtk.Button(label=_("Restore all …"), halign=Gtk.Align.CENTER, margin_top=10, margin_bottom=10, css_classes=["pill"])
         self.restore_btn.connect("clicked", lambda b: self._ask_restore())
-        self.shown.connect("items-changed", lambda *a: self.restore_btn.set_sensitive(self.shown.get_n_items() > 0))
+        self.shown.connect("items-changed", lambda *a: self._offer())
         page.add_bottom_bar(self.restore_btn)
         self.refresh()
 
@@ -53,10 +53,14 @@ class MovedWindow(ListWindow):
     def text_of(self, row):
         return core.shown(f"{row.name}\n{row.moved or ''}")
 
+    def _offer(self):
+        self.restore_btn.set_sensitive(self.shown.get_n_items() > 0 and self.parent_window.can_restore())
+
     def refresh(self):
         counts = Counter(change(row)[0] for row in self.parent_window.rows if row.status == "moved" and self.matches(row))
         for key, label in ((ALL, _("All")), ("name", _("Name")), ("folder", _("Folder")), ("both", _("Both"))):
             self.tab_labels[key].set_label(f"{label} {counts.total() if key == ALL else counts[key]}")
+        self._offer()
 
     def _ask_restore(self):
         """All the files in sight: a tab or a search narrows them down."""
@@ -86,9 +90,9 @@ class MovedWindow(ListWindow):
         text.append(card.note)
         folder = Gtk.Button(icon_name="folder-open-symbolic", tooltip_text=_("Show in folder"), valign=Gtk.Align.CENTER, css_classes=["flat"])
         folder.connect("clicked", lambda b: show_in_folder(self.parent_window, os.path.join(self.parent_window.base, item.get_item().moved)))
-        restore = Gtk.Button(icon_name="edit-undo-symbolic", tooltip_text=_("Restore the old name and folder"), valign=Gtk.Align.CENTER, css_classes=["flat"])
-        restore.connect("clicked", lambda b: self.parent_window.restore([item.get_item()]))
-        for part in (card.icon, text, folder, restore):
+        card.restore = Gtk.Button(icon_name="edit-undo-symbolic", tooltip_text=_("Restore the old name and folder"), valign=Gtk.Align.CENTER, css_classes=["flat"])
+        card.restore.connect("clicked", lambda b: self.parent_window.restore([item.get_item()]))
+        for part in (card.icon, text, folder, card.restore):
             card.append(part)
         item.set_child(card)
         item.set_activatable(False)
@@ -102,6 +106,7 @@ class MovedWindow(ListWindow):
         card.icon.set_from_icon_name(icon)
         card.icon.set_css_classes(["ht-badge", color])
         card.what.set_label(_(heading))
+        card.restore.set_sensitive(self.parent_window.can_restore())
         card.note.set_label(core.shown(row.note or ""))
         card.note.set_tooltip_text(row.note)
         card.note.set_visible(bool(row.note))

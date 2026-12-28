@@ -486,6 +486,8 @@ class VerifyWindow(BaseWindow):
         self.update_btn.set_visible(safe and self.editable and bool(self.unlisted or self.counts["moved"] or self.counts["missing"]))
         self.unlisted_row.set_visible(done and bool(self.unlisted))
         self.unlisted_row.show(len(self.unlisted))
+        if self.moved:
+            self.moved.redraw()  # its buttons are grey meanwhile
 
     def _pump(self):
         """Brings the page up to the job, 20 ms of work at most per call: entries that need no reading (not in the folder,
@@ -550,8 +552,8 @@ class VerifyWindow(BaseWindow):
     def _side_job(self, title, work, on_done, reads=True):
         """More work after the check; the verdict stays on the page. `on_done(result)` runs if it went well.
         `reads`: it reads whole files, so it waits for its turn."""
-        self._busy(True)
         self.side = True
+        self._busy(True)
         self.current.set_title(title)
         self.current.set_subtitle("")
         self.current.set_tooltip_text(None)
@@ -608,7 +610,7 @@ class VerifyWindow(BaseWindow):
         for row in self.rows:  # not `rows`: the list may have been updated while a dialog asked, and may have two checksums for one file
             if row.status == "moved" and (row.name, row.moved) in chosen:
                 files.setdefault((row.name, row.moved), []).append(row)
-        if not files or self.side or self.outcome != "done":
+        if not files or not self.can_restore():
             return
 
         def work(job):
@@ -638,6 +640,9 @@ class VerifyWindow(BaseWindow):
             if restored:
                 self.toast(_n("{n} file restored", "{n} files restored", restored).format(n=restored))
         self._side_job(_("Restoring files …"), work, done, reads=False)
+
+    def can_restore(self):
+        return self.outcome == "done" and not self.side and not self._distrusted()
 
     def _ask_update(self):
         """What the list should take over: moved and new files at once, dropping the missing ones only if the user says so."""
