@@ -1860,6 +1860,7 @@ def test_a_search_pairs_files_with_care():
     two = [("ok", b"ok"), ("foo", b"F")]
     assert moved({"ok": b"ok", ".Trash-1000/files/foo": b"F", "a/@eaDir/foo": b"F"}, two) == ({}, 1)  # deleted is not moved
     assert moved({"here": b"F", "ok": b"ok"}, two) == ({"foo": "here"}, 1)  # not the link to it
+    assert moved({"ok": b"ok", "new/i.iso.md5": b"I"}, [("ok", b"ok"), ("old/i.iso.md5", b"I")]) == ({"old/i.iso.md5": "new/i.iso.md5"}, 1)  # listed: no other hash file
     assert moved({"ok": b"ok", "d/__init__.py": b""}, [("ok", b"ok"), ("b/empty.log", b""), ("c/__init__.py", b"code")]) == ({}, 2)
     assert moved({"ok": b"ok", "new/b/LICENSE": b"L"}, [("ok", b"ok"), ("old/a/LICENSE", b"L"), ("old/b/LICENSE", b"L")]) == ({"old/b/LICENSE": "new/b/LICENSE"}, 2)
     assert moved({"ok": b"ok", "bar": b"F"}, two, "md5 sha256") == ({"foo": "bar"}, 2)

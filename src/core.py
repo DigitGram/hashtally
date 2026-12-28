@@ -662,19 +662,21 @@ def unlisted_files(base, entries, hashfile, everywhere=False, progress=lambda n:
     """Files in the folders a hash file covers that it does not list, sorted: the files next to it if it lists any,
     and everything below each top-level folder it lists a file in. Other hash files and signatures are no news.
     Empty for a list of one file: that is a download's checksum, and its folder holds other things. Not followed: links to folders.
-    `everywhere`: where a missing file may be. All folders below `base` but the trash, also those the list does not name; no links. `progress(0)` runs once per folder, so it can cancel."""
+    `everywhere`: where a missing file may be. All folders below `base` but the trash, also those the list does not name; no links, and
+    a file with a name from the list counts whatever it is. `progress(0)` runs once per folder, so it can cancel."""
     names = [_key(e.name, base) for e in entries]
     if len(names) < 2:
         return []
     listed = set(names)
     roots = {n.split(os.sep)[0] for n in names if os.sep in n} - {os.pardir}  # a list that names "../x" does not make the parent folder its business
     skip = {os.path.abspath(hashfile), *(os.path.abspath(hashfile + s) for s in SIG_SUFFIXES)}
+    known = {os.path.basename(n) for n in names} if everywhere else ()
     found = []
 
     def add(path):
         name = os.path.basename(path)
         if os.path.abspath(path) not in skip and _key(os.path.relpath(path, base)) not in listed and not (everywhere and os.path.islink(path)) \
-                and not _HASHFILE_NAME.search(name.lower()) and not name.endswith(".part"):
+                and (name in known or not _HASHFILE_NAME.search(name.lower()) and not name.endswith(".part")):
             found.append(path)
     if everywhere:
         with contextlib.suppress(OSError):
