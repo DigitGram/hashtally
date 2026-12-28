@@ -1042,8 +1042,8 @@ msgid "Restoring files …"
 msgstr "Restauration des fichiers …"
 
 #: src/core.py
-msgid "The old place is outside the folder of the hash file"
-msgstr "L’ancien emplacement est hors du dossier du fichier d’empreintes"
+msgid "The old or the current location is outside the folder of the hash file"
+msgstr "L’ancien emplacement ou l’actuel est hors du dossier du fichier d’empreintes"
 
 #: src/core.py
 msgid "The file was changed since the search"

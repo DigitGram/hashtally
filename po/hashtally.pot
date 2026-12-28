@@ -1044,7 +1044,7 @@ msgid "Restoring files …"
 msgstr ""
 
 #: src/core.py
-msgid "The old place is outside the folder of the hash file"
+msgid "The old or the current location is outside the folder of the hash file"
 msgstr ""
 
 #: src/core.py

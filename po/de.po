@@ -1042,8 +1042,8 @@ msgid "Restoring files …"
 msgstr "Dateien werden wiederhergestellt …"
 
 #: src/core.py
-msgid "The old place is outside the folder of the hash file"
-msgstr "Der alte Ort liegt außerhalb des Ordners der Hash-Datei"
+msgid "The old or the current location is outside the folder of the hash file"
+msgstr "Der alte oder der jetzige Ort liegt außerhalb des Ordners der Hash-Datei"
 
 #: src/core.py
 msgid "The file was changed since the search"

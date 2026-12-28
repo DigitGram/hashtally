@@ -1907,6 +1907,8 @@ def test_a_moved_file_goes_back_but_never_over_another_one():
         (base / "link").symlink_to(Path(tmp, "outside"))
         for old in ("../evil", str(Path(tmp, "evil")), "link/evil", "a/../../evil"):  # a list may come from anywhere
             assert "outside" in back(old), old
+        Path(tmp, "outside", "mine").write_bytes(b"x")
+        assert "outside" in back("old", new="link/mine")  # nor may it fetch one from there
         with mock.patch.object(core, "_renameat2", None):  # a file system that cannot refuse by itself
             assert back("taken") and (base / "taken").read_bytes() == b"other"
             assert back("d/plain") is None

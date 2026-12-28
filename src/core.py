@@ -778,13 +778,13 @@ def file_stamp(path):
 
 def restore_file(base, entry, new, stamp):
     """Give the file found as `new` the name back that its `entry` has, and return that name. `stamp`: its file_stamp from before it was compared.
-    Nothing is ever overwritten or copied, and a list, which may come from anywhere, cannot send a file out of its own folder.
-    An OSError says what is in the way, in words for the user."""
+    Nothing is ever overwritten or copied, and a list, which may come from anywhere, cannot send a file out of its own folder or fetch one
+    from elsewhere through a linked folder. An OSError says what is in the way, in words for the user."""
     name = os.path.join(*split_name(entry))
     source, target, home = os.path.join(base, new), os.path.join(base, name), os.path.realpath(base)
     folder = os.path.dirname(target)
-    if os.path.commonpath([home, os.path.realpath(folder)]) != home:
-        raise OSError(_("The old place is outside the folder of the hash file"))
+    if any(os.path.commonpath([home, os.path.realpath(f)]) != home for f in (folder, os.path.dirname(source))):
+        raise OSError(_("The old or the current location is outside the folder of the hash file"))
     if not stamp or file_stamp(source) != stamp:
         raise OSError(_("The file was changed since the search"))
     missing, made = [], []

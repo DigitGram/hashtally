@@ -1025,8 +1025,8 @@ msgid "Restoring files …"
 msgstr "正在恢复文件 …"
 
 #: src/core.py
-msgid "The old place is outside the folder of the hash file"
-msgstr "原位置不在哈希文件所在的文件夹内"
+msgid "The old or the current location is outside the folder of the hash file"
+msgstr "原位置或当前位置不在哈希文件所在的文件夹内"
 
 #: src/core.py
 msgid "The file was changed since the search"
