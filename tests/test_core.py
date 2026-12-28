@@ -1918,6 +1918,11 @@ def test_a_moved_file_goes_back_but_never_over_another_one():
         assert "changed" in back("old", stamp=stamp) and "changed" in back("old", new="gone", stamp=stamp)
         with mock.patch.object(core, "rename_new", mock.Mock(side_effect=OSError(18, "Invalid cross-device link"))):
             assert "another drive" in back("e/f/old")
+        os.link(base / "new/x", base / "new/y")
+        stamps = {name: core.file_stamp(base / name) for name in ("new/x", "new/y")}
+        assert back("x", "new/x", stamps["new/x"]) is None and back("y", "new/y", stamps["new/y"]) is None  # two names of one file
+        os.symlink("../x", base / "new/link")
+        assert "changed" in back("z", "new/link", stamps["new/x"])
 
 
 def test_a_hash_file_follows_what_a_check_found():

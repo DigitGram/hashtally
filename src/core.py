@@ -768,12 +768,13 @@ def rename_new(src, dst):
 
 
 def file_stamp(path):
-    """Tells whether a file is still the same one with the same content, without reading it; None if it is gone."""
+    """Tells whether a file is still the same one with the same content, without reading it; None if it is gone.
+    Without the ctime, which changes for every hard link of a file when one of them is renamed."""
     try:
-        info = os.stat(path)
+        info = os.lstat(path)  # a link that took its place is another file
     except OSError:
         return None
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
 
 
 def restore_file(base, entry, new, stamp):
