@@ -65,6 +65,10 @@ match up, which is what comparing checksums does. Sister project of [TrustCopy](
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/start-dark.png">
     <img src="docs/screenshots/start-light.png" width="44%" alt="The start window: drop files on it, or choose to verify, create or compare">
   </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/moved-dark.png">
+    <img src="docs/screenshots/moved-light.png" width="54%" alt="Moved files: the old and the new name or folder of each, and buttons to restore them">
+  </picture>
 </p>
 
 <p align="center">
