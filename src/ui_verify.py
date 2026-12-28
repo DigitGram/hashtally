@@ -645,7 +645,8 @@ class VerifyWindow(BaseWindow):
         self._side_job(_("Restoring files …"), work, done, reads=False)
 
     def can_restore(self):
-        return self.outcome == "done" and not self.side and not self._distrusted()
+        waiting = self.signature_args and self.sig is None  # gpg has not answered yet
+        return self.outcome == "done" and not self.side and not waiting and not self._distrusted()
 
     def _ask_update(self):
         """What the list should take over: moved and new files at once, dropping the missing ones only if the user says so."""
