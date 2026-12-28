@@ -2062,6 +2062,18 @@ def test_a_hash_file_follows_what_a_check_found():
             assert not core.can_edit(str(other), other.read_bytes(), core.parse(str(other))), text
 
 
+def test_an_update_never_empties_a_hash_file():
+    with tempfile.TemporaryDirectory() as tmp:
+        for sfv in (False, True):
+            out = listing(tmp, {}, [(b"a", b"a"), (b"b", b"b")], sfv)
+            before = Path(out).read_bytes()
+            try:
+                core.write_update(core.plan_update([], tmp, out), tmp, out, True)
+                raise AssertionError("nothing is left in it")
+            except OSError:
+                assert Path(out).read_bytes() == before
+
+
 def test_a_hash_file_is_updated_with_what_is_new_or_changed():
     with tempfile.TemporaryDirectory() as tmp:
         for name, data in (("a.txt", b"alpha"), ("b.txt", b"beta"), ("gone.txt", b"x")):

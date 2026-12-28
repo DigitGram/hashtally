@@ -927,8 +927,8 @@ msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr "Plik skrótów został w międzyczasie zmieniony. Sprawdź go ponownie."
 
 #: src/core.py
-msgid "The files have changed in the meantime. Please verify the hash file again."
-msgstr "Pliki zmieniły się w międzyczasie. Sprawdź ponownie plik skrótów."
+msgid "None of the files exist any more. The hash file was not changed."
+msgstr "Żaden z plików już nie istnieje. Plik skrótów nie został zmieniony."
 
 #: src/ui_verify.py
 #, python-brace-format

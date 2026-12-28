@@ -921,7 +921,7 @@ msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr ""
 
 #: src/core.py
-msgid "The files have changed in the meantime. Please verify the hash file again."
+msgid "None of the files exist any more. The hash file was not changed."
 msgstr ""
 
 #: src/ui_verify.py

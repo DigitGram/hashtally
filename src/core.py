@@ -524,6 +524,8 @@ def _store(algo, lines, out, stamp):
     a SHA256SUMS planted as a link to ~/.bashrc would cost that file. `stamp`, its date, is from before the first file was read:
     one that is edited from then on is newer than the list, so the next update hashes it.
     The clock of a file server may be behind ours: then its own date counts, as it dates the files too."""
+    if not lines:
+        raise OSError(_("None of the files exist any more. The hash file was not changed."))
     if algo == "crc32":
         lines = ["; Created by HashTally", *lines]
     if os.path.islink(out):
@@ -667,8 +669,6 @@ def edit_hashfile(out, raw, moved, gone, added, checked=None, progress=None):
     refuse_sfv_names(algo, [*moved.values(), *names])
     lines = [_line(algo, moved[i], e.digest) if i in moved else _old_line(algo, base, e, e.digest) for i, e in enumerate(entries) if i not in gone]
     lines += [_line(algo, name, hash_file(f, [algo], progress)[algo]) for name, f in zip(names, added)]
-    if not lines:  # what was to be added is gone as well
-        raise OSError(_("The files have changed in the meantime. Please verify the hash file again."))
     still_ours()  # the hashing can take hours
     _store(algo, lines, out, stamp)
 

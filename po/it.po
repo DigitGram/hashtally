@@ -919,8 +919,8 @@ msgid "The hash file has changed in the meantime. Please verify it again."
 msgstr "Nel frattempo il file hash è stato modificato. Verificalo di nuovo."
 
 #: src/core.py
-msgid "The files have changed in the meantime. Please verify the hash file again."
-msgstr "Nel frattempo i file sono cambiati. Verifica di nuovo il file hash."
+msgid "None of the files exist any more. The hash file was not changed."
+msgstr "Nessuno dei file esiste più. Il file hash non è stato modificato."
 
 #: src/ui_verify.py
 #, python-brace-format
