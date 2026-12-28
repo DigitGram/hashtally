@@ -186,10 +186,15 @@ def _latin1(name):
     return name if raw == name.encode("utf-8", "replace") else raw.decode("latin-1")
 
 
+def _spellings(name):
+    """What a name from a list can be on the disk. The blanks around it may be the list's own (columns, an edit by hand), and bytes that are
+    no UTF-8 may be Latin-1 from an old Windows tool whose file has a UTF-8 name here."""
+    return [name, name.strip(), _latin1(name), _latin1(name).strip()]
+
+
 def real_name(base, name, listed=()):
-    """`name` as the list spells it if that file is there or nothing else fits. Otherwise the blanks around it may be the list's own (columns, an
-    edit by hand), and bytes that are no UTF-8 may be Latin-1 from an old Windows tool whose file has a UTF-8 name here. A spelling that is `listed` itself belongs to that entry."""
-    spellings = [name, name.strip(), _latin1(name), _latin1(name).strip()]
+    """`name` as the list spells it if that file is there or nothing else fits. A spelling that is `listed` itself belongs to that entry."""
+    spellings = _spellings(name)
     return next((s for s in spellings if (s == name or s not in listed) and resolve(base, s)), name) if len(set(spellings)) > 1 else name
 
 
@@ -224,13 +229,7 @@ def parse(path, raw=None):
     if not any(e.digest for e in entries):
         return []
     base, listed = os.path.dirname(path), {e.name for e in entries}
-    return [e._replace(name=real_name(base, e.name, listed), exact=e.exact and not _was_windows(base, e.name)) if e.digest else e for e in entries]
-
-
-def _was_windows(base, name):
-    """An escaped "dir\\b" with a folder "dir": HashTally 1.8 escaped the names in a list from Windows when it updated it."""
-    folder = os.path.dirname(name.replace("\\", "/"))
-    return "\\" in name and folder != "/" and os.path.isdir(os.path.join(base, folder))
+    return [e._replace(name=real_name(base, e.name, listed)) if e.digest else e for e in entries]
 
 
 def resolve(base, name):
@@ -691,13 +690,13 @@ def unlisted_files(base, entries, hashfile, everywhere=False, progress=lambda n:
     listed = set(names)
     roots = {n.split(os.sep)[0] for n in names if os.sep in n} - {os.pardir}  # a list that names "../x" does not make the parent folder its business
     skip = {os.path.abspath(hashfile), *(os.path.abspath(hashfile + s) for s in SIG_SUFFIXES)}
-    known = {os.path.basename(n) for n in names} if everywhere else ()
+    known = {plain(os.path.basename(n)) for n in names} if everywhere else ()
     found = []
 
     def add(path):
         name = os.path.basename(path)
         if os.path.abspath(path) not in skip and _key(os.path.relpath(path, base)) not in listed and not (everywhere and os.path.islink(path)) \
-                and (name in known or not _HASHFILE_NAME.search(name.lower()) and not name.endswith(".part")):
+                and (plain(name) in known or not _HASHFILE_NAME.search(name.lower()) and not name.endswith(".part")):
             found.append(path)
     if everywhere:
         with contextlib.suppress(OSError):
@@ -724,20 +723,27 @@ def plain(name):
     return _latin1(name).strip()
 
 
-def _path(entry):
-    return entry.name if entry.exact else entry.name.replace("\\", "/")  # a list from Windows
+def _paths(entry):
+    """The paths an entry can mean, the likely one first. A list from Windows separates folders with backslashes; HashTally 1.8 escaped them when
+    it updated such a list, as if they were part of the name."""
+    slashes = entry.name.replace("\\", "/")
+    return (entry.name, slashes) if entry.exact else (slashes, entry.name)
 
 
 def split_name(entry):
-    """(folder, name) of the file an entry stands for, in its plain spelling."""
-    return os.path.split(os.path.normpath(plain(_path(entry))))
+    """(folder, name) of the file an entry most likely stands for, in its plain spelling."""
+    return os.path.split(os.path.normpath(plain(_paths(entry)[0])))
 
 
-def _old_name(base, entry, new):
-    """Where the file found as `new` was. Spelled as in the list, if its folder or the file is still spelled like that; else plain."""
-    listed, better = os.path.split(os.path.normpath(_path(entry))), split_name(entry)
-    kept = (os.path.isdir(os.path.join(base, listed[0])), listed[1] == os.path.basename(new))
-    return os.path.join(*(listed if any(a != b and k for a, b, k in zip(listed, better, kept)) else better))
+def old_name(base, entry, new):
+    """Where the file found as `new` was: what its entry can mean and fits the disk best. The file may still have that name, or its old folders may be there."""
+    names = list(dict.fromkeys(os.path.normpath(s) for path in _paths(entry) for s in reversed(_spellings(path))))
+
+    def fit(name):
+        folder, last = os.path.split(name)
+        parts = [] if not folder or os.path.isabs(folder) else folder.split("/")
+        return last == os.path.basename(new), next((n for n in range(len(parts), 0, -1) if os.path.isdir(os.path.join(base, *parts[:n]))), 0)
+    return max(names, key=fit) if len(names) > 1 else names[0]
 
 
 def _endings(folder, name):
@@ -813,11 +819,10 @@ def file_stamp(path):
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
 
 
-def restore_file(base, entry, new, stamp):
-    """Give the file found as `new` the name back that its `entry` has, and return that name. `stamp`: its file_stamp from before it was compared.
+def restore_file(base, name, new, stamp):
+    """Give the file found as `new` its old `name` back, see old_name. `stamp`: its file_stamp from before it was compared.
     Nothing is ever overwritten or copied, and a list, which may come from anywhere, cannot send a file out of its own folder or fetch one
     from elsewhere through a linked folder. An OSError says what is in the way, in words for the user."""
-    name = _old_name(base, entry, new)
     source, target, home = os.path.join(base, new), os.path.join(base, name), os.path.realpath(base)
     folder = os.path.dirname(target)
     if any(os.path.commonpath([home, os.path.realpath(f)]) != home for f in (folder, os.path.dirname(source))):
@@ -839,7 +844,6 @@ def restore_file(base, entry, new, stamp):
                 os.rmdir(folder)
         reasons = {errno.EEXIST: _("Something else is now at the old location"), errno.EXDEV: _("The old location is on another drive")}
         raise OSError(reasons.get(exc.errno, exc.strerror or str(exc))) from exc
-    return name
 
 
 # --------------------------------------------------------------------------- comparing two files

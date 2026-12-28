@@ -590,15 +590,15 @@ class VerifyWindow(BaseWindow):
                      if os.path.relpath(f, self.base) not in known]
             job.expect(core.total_size(files))
             stamps = {os.path.relpath(f, self.base): core.file_stamp(f) for f in files}  # before they are read: a later change must show
-            moved = {i: (name, stamps[name]) for i, name in core.find_moved(missing, self.base, files, job.progress).items()}
-            return self._find_unlisted(name for name, _stamp in moved.values()), moved
+            moved = {i: (name, core.old_name(self.base, missing[i], name), stamps[name]) for i, name in core.find_moved(missing, self.base, files, job.progress).items()}
+            return self._find_unlisted(name for name, _old, _stamp in moved.values()), moved
 
         def done(result):
             self.unlisted, moved = result
             self.searched = True
-            for i, (name, stamp) in moved.items():
+            for i, (name, old, stamp) in moved.items():
                 row = self.rows[i]
-                row.status, row.found, row.moved, row.stamp = "moved", row.entry.digest, name, stamp
+                row.status, row.found, row.moved, row.old, row.stamp = "moved", row.entry.digest, name, old, stamp
                 row.size = stamp and stamp[2]
             self.counts["moved"] += len(moved)
             self.counts["missing"] -= len(moved)
@@ -609,12 +609,10 @@ class VerifyWindow(BaseWindow):
 
     def restore(self, rows):
         """Gives moved files their old name and folder back. What cannot go back stays, with the reason in its line."""
-        def key(row):  # a list may spell a file in two ways: "one" and "./one"
-            return core.split_name(row.entry), row.moved
-        chosen, files = {key(row) for row in rows}, {}
+        chosen, files = {(row.old, row.moved) for row in rows}, {}
         for row in self.rows:  # not `rows`: the list may have been updated while a dialog asked, and may have two checksums for one file
-            if row.status == "moved" and key(row) in chosen:
-                files.setdefault(key(row), []).append(row)
+            if row.status == "moved" and (row.old, row.moved) in chosen:
+                files.setdefault((row.old, row.moved), []).append(row)
         if not files or not self.can_restore():
             return
 
@@ -625,20 +623,21 @@ class VerifyWindow(BaseWindow):
                 for same in files.values():
                     job.progress(1)
                     try:
-                        tried.append((same, core.restore_file(self.base, same[0].entry, same[0].moved, same[0].stamp), None))
+                        core.restore_file(self.base, same[0].old, same[0].moved, same[0].stamp)
+                        tried.append((same, None))
                     except OSError as exc:
-                        tried.append((same, None, str(exc)))
+                        tried.append((same, str(exc)))
             return tried
 
         def done(tried):
             restored = 0
-            for same, name, note in tried:
+            for same, note in tried:
                 restored += not note
                 for row in same:
                     row.note = note
                     if not note:
-                        row.name, row.status, row.moved = name, "ok", None
-                        row.entry = row.entry._replace(name=name)
+                        row.name, row.status, row.moved = row.old, "ok", None
+                        row.entry = row.entry._replace(name=row.old)
                         self.counts["ok"] += 1
                         self.counts["moved"] -= 1
             self._redraw_lists()
@@ -713,7 +712,7 @@ class VerifyWindow(BaseWindow):
                 if not old:
                     row.status, row.found = "ok", row.entry.digest
                     continue
-                for key in ("status", "found", "moved", "stamp", "note", "size"):
+                for key in ("status", "found", "moved", "old", "stamp", "note", "size"):
                     setattr(row, key, getattr(old, key))
                 if id(old) in corrected:  # it is where the list says now
                     row.status, row.moved = "ok", None

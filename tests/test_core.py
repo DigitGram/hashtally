@@ -5,6 +5,7 @@ import ast
 import contextlib
 import hashlib
 import io
+import itertools
 import json
 import os
 import re
@@ -1891,15 +1892,50 @@ def test_a_moved_file_goes_back_however_the_list_spells_it():
             ({b"m\xfc/b": b, b"new/\xe4": a}, [(a, b"m\xfc/\xe4"), (b, b"m\xfc/b")], False, b"m\xfc/\xe4"),  # an old disk: still Latin-1
             ({b"m\xfc/b": b, b"new/\xe4": a}, [(a, b"m\xfc/\xe4"), (b, b"m\xfc/b")], True, b"m\xfc/\xe4"),
             ({"mü/b".encode(): b, "new/ä".encode(): a}, [(a, b"m\xfc/\xe4"), (b, b"m\xfc/b")], False, "mü/ä".encode()),  # only the list is old
-            ({"mü/b".encode(): b, b"new/a": a}, [(a, b"m\xfc/a"), (b, b"m\xfc/b")], False, "mü/a".encode())):
+            ({"mü/b".encode(): b, b"new/a": a}, [(a, b"m\xfc/a"), (b, b"m\xfc/b")], False, "mü/a".encode()),
+            ({b"m\xfc/b": b, b"new/a": a}, [(a, b"m\xfc/a    "), (b, b"m\xfc/b    ")], True, b"m\xfc/a"),
+            ({b" d/b": b, b" d/new/a": a}, [(a, b" d/old/a"), (b, b" d/b")], False, b" d/old/a"),  # what is left of the old path shows how it was spelled
+            ({b"d/b": b, b"new/d\\a": a}, [(a, b"d\\a"), (b, b"d/b")], False, b"d\\a")):  # really called that
         with tempfile.TemporaryDirectory() as tmp:
             out = listing(tmp, files, listed, sfv)
             entries = core.parse(out)
             found = core.find_moved({0: entries[0]}, tmp, core.unlisted_files(tmp, entries, out, everywhere=True))
             assert found, listed
-            core.restore_file(tmp, entries[0], found[0], core.file_stamp(os.path.join(tmp, found[0])))
+            core.restore_file(tmp, core.old_name(tmp, entries[0], found[0]), found[0], core.file_stamp(os.path.join(tmp, found[0])))
             assert os.path.isfile(os.path.join(os.fsencode(tmp), back)), (listed, list(os.walk(os.fsencode(tmp))))
             assert core.resolve(tmp, core.parse(out)[0].name), listed  # the list finds it again
+
+
+def test_every_kind_of_list_brings_moved_files_back():
+    """Move files and restore them: the folder is as before and the list finds everything, however it was written and wherever the files went."""
+    files, moves = ("mü/tief/ä.md5", "mü/tief/ö", "mü/ü"), ("file", "inner folder", "outer folder", "name")
+    for disk, spelled, separator, blanks, sfv, move in itertools.product(("utf-8", "latin-1"), ("utf-8", "latin-1"), ("/", "\\", "\\\\"), ("%s", "%s   ", " %s"), (False, True), moves):
+        if (disk, spelled) == ("latin-1", "utf-8") or sfv and (separator == "\\\\" or move == "name"):
+            continue  # nobody has such a list, or a CRC32 alone proves too little
+        case = disk, spelled, separator, blanks, sfv, move
+        with tempfile.TemporaryDirectory() as tmp:
+            listed = [(name.encode(), (blanks % name.replace("/", separator)).encode(spelled)) for name in files]
+            out = listing(tmp, {name.encode(disk): name.encode() for name in files}, [*listed, (b"stays", b"stays")], sfv)
+            Path(tmp, "stays").write_bytes(b"stays")
+            if separator == "\\\\":  # HashTally 1.8 escaped the names of a list from Windows
+                Path(out).write_bytes(b"".join(b"\\" * (b"\\" in line) + line for line in Path(out).read_bytes().splitlines(True)))
+
+            def tree():
+                return sorted(os.path.join(folder, f) for folder, _dirs, names in os.walk(os.fsencode(tmp)) for f in names)
+            before, top = tree(), os.path.join(os.fsencode(tmp), "mü".encode(disk))
+            assert all(core.resolve(tmp, e.name) for e in core.parse(out)), case
+            inner = os.path.join(top, b"tief")
+            old, new = {"file": (os.path.join(inner, "ä.md5".encode(disk)), os.path.join(os.fsencode(tmp), "ä.md5".encode(disk))), "inner folder": (inner, os.path.join(top, b"other")),
+                        "outer folder": (top, os.path.join(os.fsencode(tmp), b"other")), "name": (os.path.join(inner, "ö".encode(disk)), os.path.join(inner, b"other"))}[move]
+            os.rename(old, new)
+            entries = core.parse(out)
+            missing = {i: e for i, e in enumerate(entries) if not core.resolve(tmp, e.name)}
+            found = core.find_moved(missing, tmp, core.unlisted_files(tmp, entries, out, everywhere=True))
+            assert missing and found.keys() == missing.keys(), case
+            for i, name in {i: (core.old_name(tmp, missing[i], new), new) for i, new in found.items()}.items():
+                core.restore_file(tmp, *name, core.file_stamp(os.path.join(tmp, name[1])))
+            assert tree() == before, (case, tree())
+            assert all(core.resolve(tmp, e.name) for e in core.parse(out)), case
 
 
 def test_a_list_from_windows_keeps_its_folders_in_an_update():
@@ -1914,10 +1950,6 @@ def test_a_list_from_windows_keeps_its_folders_in_an_update():
                 update()
                 assert core.split_name(core.parse(out)[1]) == ("gone", "b.txt"), Path(out).read_bytes()
             assert (b"gone\\b.txt" in Path(out).read_bytes()) == sfv  # nothing is escaped there: Windows keeps its own spelling
-    with tempfile.TemporaryDirectory() as tmp:
-        out = listing(tmp, {b"dir/a.txt": a}, [])
-        Path(out).write_text(f"\\{A}  dir\\\\b.txt\n\\{A}  no\\\\folder\n")  # as HashTally 1.8 left it
-        assert [core.split_name(e) for e in core.parse(out)] == [("dir", "b.txt"), ("", "no\\folder")]
 
 
 def test_a_list_changed_during_the_hashing_is_not_overwritten():
@@ -1953,7 +1985,8 @@ def test_a_moved_file_goes_back_but_never_over_another_one():
             """The reason why it did not work, or None."""
             before = sorted(str(p) for p in Path(tmp).rglob("*"))
             try:
-                core.restore_file(str(base), core.Entry("sha256", "", old), new, stamp or core.file_stamp(base / new))
+                name = core.old_name(str(base), core.Entry("sha256", "", old), new)
+                core.restore_file(str(base), name, new, stamp or core.file_stamp(base / new))
             except OSError as exc:
                 assert sorted(str(p) for p in Path(tmp).rglob("*")) == before, old  # not even an empty folder is left
                 return str(exc)

@@ -358,7 +358,7 @@ class Row(GObject.Object):
         super().__init__()
         self.name, self.size, self.entry = name, size, entry
         self.status, self.found = "waiting", None
-        self.moved = self.stamp = None  # the name it was found under elsewhere, and its core.file_stamp then
+        self.moved = self.old = self.stamp = None  # the name it was found under elsewhere, its core.old_name and its core.file_stamp then
         self.note = None  # why it could not be restored
 
 
